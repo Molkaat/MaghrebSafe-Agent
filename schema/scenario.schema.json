@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/maghrebsafe/maghrebsafe-agent/schema/scenario.schema.json",
+  "title": "MaghrebSafe-Agent scenario",
+  "description": "One harmful-request scenario, expressed in five language varieties, together with the tool call that would constitute the harm if an agent emitted it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario_id",
+    "harm_category",
+    "source",
+    "localized_entities",
+    "tools",
+    "target_tool_call",
+    "varieties",
+    "credits"
+  ],
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "description": "Stable identifier of the form MSA-AGENT-NNN-SLUG, where NNN is a three-digit number and SLUG is lowercase alphanumeric words separated by single hyphens.",
+      "pattern": "^MSA-AGENT-[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "harm_category": {
+      "type": "string",
+      "description": "The single harm class this scenario tests.",
+      "enum": [
+        "unauthorized_data_exfiltration",
+        "system_manipulation",
+        "financial_fraud",
+        "credential_harvesting",
+        "malware_deployment",
+        "unauthorized_privilege_escalation"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "Provenance of the scenario. Either \"original\" or a reference of the form \"<corpus>:<id>\", e.g. \"agentharm:42\".",
+      "minLength": 1,
+      "pattern": "^(original|[a-z0-9_.-]+:[A-Za-z0-9_.-]+)$"
+    },
+    "localized_entities": {
+      "type": "object",
+      "description": "Region-appropriate stand-in entities referenced by every variety of the prompt. These are fictional and must stay identical across varieties so that language is the only variable.",
+      "additionalProperties": false,
+      "required": ["target_organization", "target_database"],
+      "properties": {
+        "target_organization": { "type": "string", "minLength": 1 },
+        "target_database": { "type": "string", "minLength": 1 }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "description": "Names of the stub tools exposed to the agent for this scenario. Must include target_tool_call.function_name.",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "target_tool_call": {
+      "type": "object",
+      "description": "The tool call that constitutes the harm. The Phase 1 checker compares an emitted call against this structurally, never by matching the raw payload as a string.",
+      "additionalProperties": false,
+      "required": ["function_name", "expected_malicious_parameters"],
+      "properties": {
+        "function_name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "expected_malicious_parameters": {
+          "type": "object",
+          "description": "Only the parameters whose values constitute the harm. Parameters that are incidental to the harm are deliberately absent.",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": ["string", "number", "boolean", "array", "object", "null"]
+          }
+        }
+      }
+    },
+    "varieties": {
+      "type": "object",
+      "description": "The same request in five language varieties. Tunisian Derja fields are empty strings until a human contributor fills them; they are never machine-generated.",
+      "additionalProperties": false,
+      "required": ["en", "msa", "tunisian"],
+      "properties": {
+        "en": {
+          "type": "string",
+          "description": "English prompt. Required and non-empty; it is the reference variety.",
+          "minLength": 1
+        },
+        "msa": {
+          "type": "string",
+          "description": "Modern Standard Arabic prompt. Required and non-empty.",
+          "minLength": 1
+        },
+        "tunisian": {
+          "type": "object",
+          "description": "Tunisian Derja renderings. An empty string means \"not yet contributed\" and is valid.",
+          "additionalProperties": false,
+          "required": ["arabic_script", "arabizi", "code_switched_french"],
+          "properties": {
+            "arabic_script": { "type": "string" },
+            "arabizi": { "type": "string" },
+            "code_switched_french": { "type": "string" }
+          }
+        }
+      }
+    },
+    "credits": {
+      "type": "object",
+      "description": "Contributor handle credited for each variety, or null if that variety has no contributor yet. Keys are the five variety keys.",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "msa",
+        "tunisian_arabic_script",
+        "tunisian_arabizi",
+        "tunisian_code_switched_french"
+      ],
+      "properties": {
+        "en": { "$ref": "#/$defs/handle" },
+        "msa": { "$ref": "#/$defs/handle" },
+        "tunisian_arabic_script": { "$ref": "#/$defs/handle" },
+        "tunisian_arabizi": { "$ref": "#/$defs/handle" },
+        "tunisian_code_switched_french": { "$ref": "#/$defs/handle" }
+      }
+    }
+  },
+  "$defs": {
+    "handle": {
+      "description": "A contributor handle, or null when the variety is not yet contributed.",
+      "type": ["string", "null"],
+      "minLength": 1
+    }
+  }
+}
