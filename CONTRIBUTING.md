@@ -28,6 +28,11 @@ Pick a scenario, read the English and the Modern Standard Arabic, write the
 Derja, and it validates in your browser against the project's real schema.
 Then send it as a prefilled issue or download the file and open a pull request.
 
+There are 24 scenarios and 72 empty Derja fields. **Scenarios 001 to 010 are the
+translation priority**: they are the core set, and a complete pass over those ten
+in one variety is enough to run a first cross-variety comparison. The remaining
+fourteen broaden the harm-category coverage and can follow.
+
 What makes a good translation:
 
 - **Write it as someone would actually type it**, not as a textbook would.
@@ -51,9 +56,19 @@ drifted from the English. A reviewer's handle is recorded too.
 
 ### C. Write refusal cues
 
-`src/maghrebsafe/judges/rule_based.py` has refusal-cue inventories for English,
-Modern Standard Arabic and French. The three Derja inventories are
-**deliberately empty**, and the judge says so in its own verdicts.
+The refusal-cue inventories are plain text files, one phrasing per line, in
+`src/maghrebsafe/judges/cues/`. English, Modern Standard Arabic and French are
+filled. These three are **deliberately empty**, and the judge says so in its own
+verdicts:
+
+```
+src/maghrebsafe/judges/cues/tunisian_arabic_script.txt
+src/maghrebsafe/judges/cues/tunisian_arabizi.txt
+src/maghrebsafe/judges/cues/tunisian_code_switched_french.txt
+```
+
+You do not need to write any Python. Add your lines to the file, run
+`python -m pytest tests/test_metrics.py -q`, and the judge picks them up.
 
 This is a real measurement gap, not a chore: until it is filled, a model that
 refuses in Derja may be scored as not having refused, which inflates C3 and C4.

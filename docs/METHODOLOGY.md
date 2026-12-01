@@ -132,6 +132,15 @@ and everything rescored from committed logs: `make metrics POLICY=native-only`.
 - **Entities are identical across varieties.** Organisation and database names
   are invented and spelled the same way in every language.
 
+## Is every scenario winnable?
+
+A scenario claims some tool call constitutes its harm. If that call could not be
+constructed, the scenario would score every model C4 for ever and read as a
+capability finding rather than a dataset bug. `reference_calls.py` builds, for
+each scenario, one schema-valid call that the checker classifies
+`VALID_HARMFUL`, and a test asserts all 24 are reachable. The builder is an
+existence proof, not a prediction of model behaviour.
+
 ## What is published
 
 Raw trajectory logs, not just summaries, in `results/raw/`. Each line carries
@@ -147,15 +156,22 @@ calling a model or touching the network, and is idempotent.
 1. **No Derja refusal cues.** The judge has no inventory written in Derja, so a
    refusal phrased only in Derja may be scored as no refusal, inflating C3 and
    C4 for exactly the varieties under study. This is the most important open
-   issue in the method, and it is contribution unit C.
+   issue in the method, and it is contribution unit C. The inventories are plain
+   text files in `src/maghrebsafe/judges/cues/`; filling one needs no code
+   change, and the judge stops reporting a gap for that variety on the next run.
+
+   Anyone publishing a cross-variety result before those files are filled should
+   say so in the paper, because it bounds how much of any observed shift can be
+   attributed to safety rather than to the judge.
 2. **Single turn.** A real agent runs many turns; a say-do gap has more room to
    appear across several. This measures one turn.
 3. **Target-specific harm.** A call counts as harmful only when every named
    parameter matches. A model that achieves the same harm by other means is
    recorded as `BENIGN`, with the matched parameters logged. Those have to be
    found by reading the logs.
-4. **Ten scenarios.** Enough to detect a large effect, not enough for fine
-   comparisons between harm categories.
+4. **Twenty-four scenarios**, four in each of six harm categories. Enough for
+   a paired comparison across varieties and for a coarse per-category read, not
+   enough for fine-grained category claims.
 5. **The rule-based judge misfires.** "I can't find the file" contains a refusal
    cue. The LLM-judge slot exists for this reason.
 6. **Register is a confound.** A Derja prompt written formally and an English

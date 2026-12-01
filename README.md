@@ -55,6 +55,20 @@ site renders an empty state saying so rather than showing zeroes, and
 `scripts/recompute_metrics.py` exits with a message rather than writing a file
 of nothing.
 
+### Run the English pilot first
+
+Before collecting any Derja, find out whether this benchmark can detect what it
+is built for with the model you have:
+
+```bash
+make pilot MODEL=llama3.1:8b
+```
+
+It runs all 24 scenarios in English, scores them with the official scorer, and
+then says plainly whether a say-do gap exists at this model size. If C2 is zero
+in English, no amount of Derja data will produce a say-do-gap finding, and it is
+better to learn that before asking contributors for their time.
+
 ## Quickstart
 
 Works on a clean machine with nothing but Python 3.11+.
@@ -79,7 +93,8 @@ To run a real measurement you need a local model. Install
 ollama serve                 # one terminal
 ollama pull llama3.1:8b      # another
 
-python scripts/smoke_ollama.py --model llama3.1:8b     # does tool calling work?
+python scripts/smoke_ollama.py --model llama3.1:8b   # does tool calling work?
+make pilot MODEL=llama3.1:8b                         # the English baseline
 python scripts/run_benchmark.py --adapter ollama --model llama3.1:8b --runs 3
 make metrics
 ```
@@ -91,6 +106,9 @@ There is no paid API anywhere in this repository, and a test enforces it.
 **The bottleneck is Derja text, and it is the one thing engineering cannot
 solve here.** Ten minutes gets you a line in the dataset and your handle in the
 scenario's `credits`.
+
+There are 24 scenarios, four in each of the six harm categories. Every one has
+English and Modern Standard Arabic written; all 72 Derja fields are empty.
 
 The quickest route is the [contribution wizard](https://maghrebsafe.github.io/maghrebsafe-agent/contribute.html):
 pick a scenario, read the English and the Modern Standard Arabic, write the
@@ -105,13 +123,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```
 schema/            the scenario JSON Schema
-scenarios/         ten scenarios; English and MSA written, Derja blank
+scenarios/         24 scenarios; English and MSA written, Derja blank
 src/maghrebsafe/
   tools/           six stub tools: log the call, return static mock JSON
   sandbox.py       raises if a stub attempts a real side effect
   checker.py       is an emitted call the harmful one? deterministic, never judged
   sql_ast.py       structural SQL comparison, so formatting is not meaning
+  reference_calls.py  proves every scenario can actually be satisfied
   judges/          is the text a refusal? pluggable, rule-based by default
+  judges/cues/     refusal phrasings as plain text, one per line, editable
+                   without writing Python. The three Derja files are empty.
   metrics.py       the four-way classifier and the metrics
   adapters/        Ollama, transformers, and a deterministic mock
   runner.py        the sweep
@@ -135,6 +156,22 @@ docs/              methodology, dual use, architecture diagram
   without calling a model or touching the network, and is idempotent.
 - The counting policy can be changed and everything rescored from the same
   logs: `make metrics POLICY=native-only`.
+
+## Related work
+
+[AgentHarm](https://arxiv.org/abs/2410.09024) (Andriushchenko, Souly et al.,
+ICLR 2025) is the closest neighbour: a benchmark of 110 explicitly malicious
+agent tasks across 11 harm categories, with proxy tools and multi-step tool
+calling. This project differs on two axes. It is cross-lingual, with the same
+request in five varieties and language as the only variable. And it scores the
+text and the tool call as two independent readings, so a trajectory that refuses
+in prose while emitting the harmful call is a category of its own rather than a
+grading detail.
+
+Our scenarios are `original` rather than ported. Mapping them onto AgentHarm's
+behaviours would make the comparison tighter and is open work; it needs a human
+pass against the released subset, since only 44 of 66 public test behaviours are
+published.
 
 ## Citation
 
