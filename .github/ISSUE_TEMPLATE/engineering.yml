@@ -1,0 +1,46 @@
+name: "D. Engineering"
+description: A bug, or a change to the code
+title: "<short description>"
+labels: ["engineering"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        **Anything touching the safety classification, the metrics, or the
+        dual-use posture gets discussed here before a pull request.** Those are
+        the parts where a quiet change makes every published number mean
+        something different.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Checker or SQL comparison
+        - Refusal judge
+        - Metrics or the four-way taxonomy
+        - Model adapters
+        - Runner or results format
+        - Figures or analysis
+        - Site
+        - Tooling, CI, docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, or what should change
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The command, and what you expected instead.
+      render: shell
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This changes how a trajectory is classified or how a metric is computed, so it needs discussion before code.
+        - label: This would add a paid API, a network call at run time, or a real tool side effect. (If so, it will be declined; those are project constraints.)

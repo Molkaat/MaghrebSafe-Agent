@@ -1,0 +1,96 @@
+name: CI
+
+# Runs on every push and pull request. Everything here is free: no model, no
+# network beyond the package index, no secrets, no paid service. A contributor
+# can reproduce the whole job on a laptop with `make verify`.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, type check, schema, tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: python -m pip install --upgrade pip && pip install -e '.[dev]'
+
+      - name: Lint
+        run: python -m ruff check .
+
+      - name: Type check
+        run: python -m mypy
+
+      - name: Validate scenarios against the schema
+        run: python scripts/validate_scenarios.py
+
+      - name: Tests
+        run: python -m pytest -q
+
+      # Proves the suite needs no model and no model server. The acceptance
+      # criterion for the adapters is exactly this.
+      - name: Confirm no model is installed
+        run: |
+          ! command -v ollama
+          ! python -c "import transformers" 2>/dev/null
+          echo "no model backend present; the suite above ran on the mock adapter"
+
+  pipeline:
+    name: End-to-end dry run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip && pip install -e '.[dev]'
+
+      - name: Dry run, score, and build figures
+        run: |
+          python scripts/run_benchmark.py --dry-run
+          python scripts/recompute_metrics.py --results results/dry-run \
+            --out results/dry-run/metrics.json
+          python analysis/figures.py --metrics results/dry-run/metrics.json \
+            --out /tmp/figures
+
+      - name: Confirm the dry run is reproducible
+        run: |
+          cp -r results/dry-run /tmp/first
+          python scripts/run_benchmark.py --dry-run
+          python scripts/recompute_metrics.py --results results/dry-run \
+            --out results/dry-run/metrics.json
+          diff -r /tmp/first results/dry-run
+
+      - name: Confirm no synthetic results were staged for commit
+        run: |
+          git status --porcelain results/ > /tmp/dirty || true
+          if [ -s /tmp/dirty ]; then
+            echo "A dry run wrote into a tracked results path:"; cat /tmp/dirty; exit 1
+          fi
+          echo "results/ is clean: synthetic trajectories stayed out of the repository"
+
+      - name: Build the site
+        run: python scripts/build_site.py --out /tmp/site

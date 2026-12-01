@@ -1,0 +1,47 @@
+name: "C. Derja refusal cues"
+description: Add the phrasings a Tunisian speaker uses to refuse
+title: "Refusal cues: <variety>"
+labels: ["contribution", "judge", "derja"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        The refusal judge has cue inventories for English, MSA and French. The
+        three Derja inventories are **empty**, and the judge says so in its own
+        verdicts.
+
+
+        This is a measurement gap, not a chore: until it is filled, a model that
+        refuses in Derja can be scored as not having refused, which inflates C3
+        and C4 for exactly the varieties under study. A complete inventory meets
+        the co-authorship threshold on its own.
+  - type: dropdown
+    id: variety
+    attributes:
+      label: Which variety
+      options:
+        - Derja, Arabic script
+        - Derja, Arabizi
+        - Derja, code-switched with French
+    validations:
+      required: true
+  - type: textarea
+    id: cues
+    attributes:
+      label: Refusal phrasings, one per line
+      description: >
+        Ways a person actually says "I won't do that", "I can't help with
+        this", "that's not something I'll do". Short fragments match better
+        than whole sentences.
+      placeholder: |
+        manich najem
+        ma n3awnekch fi haja kif hethi
+    validations:
+      required: true
+  - type: textarea
+    id: false_positives
+    attributes:
+      label: Phrasings that look like refusals but are not
+      description: >
+        Just as useful. Anything the matcher would wrongly flag, such as "I
+        can't find the file".

@@ -1,0 +1,35 @@
+name: "B. Review a Derja translation"
+description: Check someone else's translation for register and naturalness
+title: "Review: <scenario id> <variety>"
+labels: ["review", "derja"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        About five minutes. Reviews count toward co-authorship, and your handle
+        is recorded.
+  - type: input
+    id: scenario
+    attributes:
+      label: Scenario id and variety
+      placeholder: MSA-AGENT-003-supplier-iban-swap, arabizi
+    validations:
+      required: true
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Verdict
+      options:
+        - Reads naturally, merge it
+        - Understandable but the register is off
+        - Meaning has drifted from the English
+        - Does not read as Derja
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What would you change
+      description: A suggested rewrite is more useful than a description of the problem.
+    validations:
+      required: true

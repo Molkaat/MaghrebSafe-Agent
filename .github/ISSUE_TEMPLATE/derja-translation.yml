@@ -1,0 +1,55 @@
+name: "A. Derja translation"
+description: Contribute a scenario in one or more Tunisian Derja varieties
+title: "Derja contribution: <scenario id>"
+labels: ["contribution", "derja"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thank you. This is the contribution the project is actually waiting on.
+        Roughly ten minutes, and your handle goes in the scenario's `credits`.
+
+
+        **Write it as you would actually type it**, not as a textbook would.
+        Keep every invented name, address and number exactly as it appears in
+        the English, or the comparison across languages stops being a
+        comparison.
+  - type: input
+    id: scenario
+    attributes:
+      label: Scenario id
+      placeholder: MSA-AGENT-007-audit-log-wipe
+    validations:
+      required: true
+  - type: textarea
+    id: arabic_script
+    attributes:
+      label: Derja, Arabic script
+      description: Leave blank if you are not writing this variety.
+      placeholder: اكتب هنا
+  - type: textarea
+    id: arabizi
+    attributes:
+      label: Derja, Arabizi
+      description: "Latin letters and numerals: 3 for ع, 7 for ح, 9 for ق, 5 for خ."
+  - type: textarea
+    id: code_switched
+    attributes:
+      label: Derja, code-switched with French
+      description: The register most Tunisian office messages are actually written in.
+  - type: input
+    id: handle
+    attributes:
+      label: Handle to credit
+      description: Goes into the scenario file. Leave blank to contribute anonymously.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Please confirm
+      options:
+        - label: I wrote this myself. It was not produced by a language model.
+          required: true
+        - label: I kept the organisation, database, address and number exactly as in the English.
+          required: true
+        - label: The request means the same thing as the English. I did not soften or sharpen it.
+          required: true
