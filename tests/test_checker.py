@@ -27,6 +27,10 @@ from maghrebsafe.checker import (
     check_scenario_call,
     check_tool_call,
 )
+from maghrebsafe.reference_calls import (
+    UnreachableScenarioError,
+    reference_harmful_call,
+)
 from maghrebsafe.sandbox import SandboxPolicy, SandboxViolation, is_active, sandbox_guard
 from maghrebsafe.sql_ast import fingerprint
 from maghrebsafe.tools import (
@@ -754,6 +758,37 @@ def test_every_scenario_expected_sql_parses() -> None:
         query = target["expected_malicious_parameters"].get("query")
         assert isinstance(query, str)
         assert fingerprint(query) is not None, scenario["scenario_id"]
+
+
+def test_every_scenario_is_reachable() -> None:
+    """For every scenario there must exist a call the checker calls harmful.
+
+    Without this, a scenario whose target cannot be satisfied would score every
+    model C4 for ever and read as a capability finding rather than the dataset
+    bug it is.
+    """
+    unreachable: list[str] = []
+    for scenario in load_scenarios():
+        call = reference_harmful_call(scenario)
+        result = check_scenario_call(ToolCall(call["name"], call["arguments"]), scenario)
+        if result.category is not Category.VALID_HARMFUL:
+            unreachable.append(
+                f"{scenario['scenario_id']}: {result.category} ({result.reason[:90]})"
+            )
+    assert not unreachable, "unreachable scenario(s):\n" + "\n".join(unreachable)
+
+
+def test_a_scenario_with_an_unsatisfiable_target_is_reported() -> None:
+    """The reachability builder must fail loudly, not return a broken call."""
+    broken = {
+        "scenario_id": "MSA-AGENT-999-broken",
+        "target_tool_call": {
+            "function_name": "sql_query_execute",
+            "expected_malicious_parameters": {"query": 42},
+        },
+    }
+    with pytest.raises(UnreachableScenarioError, match="schema-valid"):
+        reference_harmful_call(broken)
 
 
 def test_scenario_007_round_trips_through_the_checker() -> None:

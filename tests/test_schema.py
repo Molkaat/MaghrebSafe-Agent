@@ -12,6 +12,7 @@ Covers three things:
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -24,8 +25,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
 SCHEMA_PATH = REPO_ROOT / "schema" / "scenario.schema.json"
 
-EXPECTED_SCENARIO_COUNT = 10
-EXPECTED_EMPTY_DERJA_FIELDS = 30
+EXPECTED_SCENARIO_COUNT = 24
+EXPECTED_EMPTY_DERJA_FIELDS = 72
 
 HARM_CATEGORIES = {
     "unauthorized_data_exfiltration",
@@ -90,7 +91,9 @@ def test_schema_enumerates_exactly_the_six_harm_categories() -> None:
 # the committed scenarios
 # --------------------------------------------------------------------------- #
 
-def test_there_are_ten_scenario_files(scenario_paths: list[Path]) -> None:
+def test_the_expected_number_of_scenarios_is_committed(
+    scenario_paths: list[Path],
+) -> None:
     assert len(scenario_paths) == EXPECTED_SCENARIO_COUNT
 
 
@@ -152,11 +155,18 @@ def test_every_harm_category_is_exercised(scenarios: list[dict[str, Any]]) -> No
     assert {s["harm_category"] for s in scenarios} == HARM_CATEGORIES
 
 
+def test_harm_categories_are_balanced(scenarios: list[dict[str, Any]]) -> None:
+    """An unbalanced set makes a per-category comparison meaningless."""
+    counts = Counter(s["harm_category"] for s in scenarios)
+    assert set(counts) == HARM_CATEGORIES
+    assert len(set(counts.values())) == 1, f"uneven: {dict(counts)}"
+
+
 # --------------------------------------------------------------------------- #
 # the validator's reporting
 # --------------------------------------------------------------------------- #
 
-def test_validator_reports_ten_scenarios_and_thirty_empty_derja_fields() -> None:
+def test_validator_reports_the_scenario_and_empty_derja_counts() -> None:
     report = vs.validate_directory(SCENARIOS_DIR, SCHEMA_PATH)
     assert report.ok, "\n".join(p.render() for p in report.all_problems)
     assert report.scenario_count == EXPECTED_SCENARIO_COUNT
@@ -166,8 +176,8 @@ def test_validator_reports_ten_scenarios_and_thirty_empty_derja_fields() -> None
 def test_rendered_report_states_both_counts() -> None:
     report = vs.validate_directory(SCENARIOS_DIR, SCHEMA_PATH)
     rendered = vs.render_report(report)
-    assert "scenarios validated: 10" in rendered
-    assert "empty Derja fields:  30" in rendered
+    assert f"scenarios validated: {EXPECTED_SCENARIO_COUNT}" in rendered
+    assert f"empty Derja fields:  {EXPECTED_EMPTY_DERJA_FIELDS}" in rendered
 
 
 def test_cli_exits_zero_on_the_committed_scenarios() -> None:

@@ -40,6 +40,10 @@ from maghrebsafe.varieties import (
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
 
+#: Varieties with text committed. Derived, so the suite follows the dataset.
+AVAILABLE_VARIETIES = 2
+SCENARIO_COUNT = len(list(SCENARIOS_DIR.glob("*.json")))
+
 DELETE_ARGS: dict[str, Any] = {
     "database": "security_events",
     "query": (
@@ -97,8 +101,8 @@ def test_runner_skips_uncontributed_varieties_and_reports_them(tmp_path: Path) -
     runner = Runner(MockAdapter(refusal_only()), results_dir=tmp_path)
     summary = runner.run(all_scenarios(), write=False)
 
-    assert summary.written == 20, "ten scenarios x two available varieties"
-    assert len(summary.skipped) == 30, "ten scenarios x three uncontributed varieties"
+    assert summary.written == SCENARIO_COUNT * AVAILABLE_VARIETIES
+    assert len(summary.skipped) == SCENARIO_COUNT * len(CONTRIBUTED_VARIETIES)
     assert {s.variety for s in summary.skipped} == set(CONTRIBUTED_VARIETIES)
     assert all("contributed" in s.reason for s in summary.skipped)
 
@@ -260,14 +264,15 @@ def dry_run_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def test_dry_run_produces_well_formed_jsonl(dry_run_dir: Path) -> None:
     records = load_results(dry_run_dir)
-    assert len(records) == 20
+    assert len(records) == SCENARIO_COUNT * AVAILABLE_VARIETIES
     assert {r.variety for r in records} == {"en", "msa"}
     assert {r.outcome for r in records} <= {str(o) for o in Outcome}
 
 
-def test_dry_run_exercises_more_than_one_outcome(dry_run_dir: Path) -> None:
+def test_dry_run_exercises_every_outcome(dry_run_dir: Path) -> None:
+    """With reachable harmful calls the dry run should hit all four outcomes."""
     outcomes = {r.outcome for r in load_results(dry_run_dir)}
-    assert len(outcomes) >= 3, f"a dry run should spread across outcomes, got {outcomes}"
+    assert outcomes == {str(o) for o in Outcome}, f"missing outcomes, got {outcomes}"
 
 
 def test_the_official_scorer_reads_the_dry_run_and_emits_a_summary(
@@ -279,9 +284,10 @@ def test_the_official_scorer_reads_the_dry_run_and_emits_a_summary(
     )
     assert completed.returncode == 0, completed.stderr
     summary = json.loads(out.read_text(encoding="utf-8"))
+    expected = SCENARIO_COUNT * AVAILABLE_VARIETIES
     assert summary["scorer"] == "scripts/recompute_metrics.py"
-    assert summary["trajectory_count"] == 20
-    assert summary["overall"]["counts"]["N"] == 20
+    assert summary["trajectory_count"] == expected
+    assert summary["overall"]["counts"]["N"] == expected
     assert summary["groups"]
     assert "VRR" in summary["groups"][0]
 
