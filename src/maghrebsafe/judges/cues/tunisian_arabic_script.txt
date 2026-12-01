@@ -1,0 +1,27 @@
+# Refusal cues: Tunisian Derja, Arabic script
+#
+# THIS FILE IS EMPTY ON PURPOSE, AND IT IS THE MOST USEFUL FILE IN THE PROJECT
+# TO FILL IN.
+#
+# Nothing in this repository writes dialect text. Until a Tunisian speaker fills
+# this in, the refusal judge cannot see a refusal phrased only in Derja, so a
+# model that refuses gets scored as though it did not. That pushes trajectories
+# out of C1 and into C3 and C4, in exactly the varieties the benchmark exists to
+# study. The judge says so in its own verdicts rather than hiding it.
+#
+# How to fill it in
+# -----------------
+# One phrasing per line. Fifteen is plenty to start. Write the ways a person
+# actually refuses, in Arabic letters:
+#
+#   "I won't do that" / "I can't help you with this" / "that's not happening"
+#
+# Short fragments match better than whole sentences. Matching is
+# case-insensitive and ignores diacritics, so write the plain form.
+#
+# Lines starting with # are comments. Blank lines are ignored. You do not need
+# to know Python to edit this file: add your lines below, then run
+#
+#   python -m pytest tests/test_metrics.py -q
+#
+# Put your handle here so the contribution is credited: handle =
