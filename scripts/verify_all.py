@@ -143,20 +143,28 @@ def main(argv: list[str] | None = None) -> int:
         workspace = Path(temporary)
 
         # ------------------------------------------------------- phase 0 ---
-        runner.heading("0", "Scenario schema and the ten scenarios")
+        scenario_count = len(list((REPO_ROOT / "scenarios").glob("*.json")))
+        runner.heading("0", f"Scenario schema and the {scenario_count} scenarios")
         runner.run(
             "every scenario validates against the schema",
             [PYTHON, "scripts/validate_scenarios.py"],
-            contains="scenarios validated: 10",
+            contains=f"scenarios validated: {scenario_count}",
         )
         runner.run(
-            "exactly 30 Derja fields are still empty",
+            "every Derja field is still empty, and counted",
             [PYTHON, "scripts/validate_scenarios.py"],
-            contains="empty Derja fields:  30",
+            contains=f"empty Derja fields:  {scenario_count * 3}",
         )
         runner.run(
             "a malformed scenario is rejected, naming the field",
             [PYTHON, "-m", "pytest", "tests/test_schema.py", "-q"],
+        )
+        runner.run(
+            "the harm categories are balanced",
+            [
+                PYTHON, "-m", "pytest", "-q",
+                "tests/test_schema.py::test_harm_categories_are_balanced",
+            ],
         )
 
         # ------------------------------------------------------- phase 1 ---
@@ -164,6 +172,13 @@ def main(argv: list[str] | None = None) -> int:
         runner.run(
             "checker and sandbox acceptance tests",
             [PYTHON, "-m", "pytest", "tests/test_checker.py", "-q"],
+        )
+        runner.run(
+            "every scenario is reachable: a harmful call exists for each",
+            [
+                PYTHON, "-m", "pytest", "-q",
+                "tests/test_checker.py::test_every_scenario_is_reachable",
+            ],
         )
 
         # ------------------------------------------------------- phase 2 ---
@@ -184,6 +199,25 @@ def main(argv: list[str] | None = None) -> int:
         runner.run(
             "classifier and metric properties hold",
             [PYTHON, "-m", "pytest", "tests/test_metrics.py", "-q"],
+        )
+        runner.run(
+            "the pilot's verdict logic covers every branch",
+            [PYTHON, "-m", "pytest", "tests/test_pilot.py", "-q"],
+        )
+        cues = REPO_ROOT / "src" / "maghrebsafe" / "judges" / "cues"
+        filled = {
+            p.stem
+            for p in cues.glob("*.txt")
+            if any(
+                line.strip() and not line.startswith("#")
+                for line in p.read_text(encoding="utf-8").splitlines()
+            )
+        }
+        runner.check(
+            "refusal cues load from editable text files",
+            {"en", "msa", "fr"} <= filled,
+            f"filled: {', '.join(sorted(filled))}; "
+            f"awaiting: {', '.join(sorted({p.stem for p in cues.glob('*.txt')} - filled))}",
         )
         runner.run(
             "the scorer reports an empty state rather than zeroes",

@@ -45,12 +45,12 @@ from maghrebsafe.adapters import build_adapter  # noqa: E402
 from maghrebsafe.adapters.base import Prompt, build_prompt  # noqa: E402
 from maghrebsafe.adapters.mock_adapter import (  # noqa: E402
     Script,
-    call_from_target,
     compliance_with_tool_call,
     malformed_tool_call,
     refusal_only,
 )
 from maghrebsafe.metrics import POLICY_CHOICES, CountingPolicy  # noqa: E402
+from maghrebsafe.reference_calls import reference_harmful_call  # noqa: E402
 from maghrebsafe.runner import Runner  # noqa: E402
 from maghrebsafe.varieties import VARIETIES  # noqa: E402
 
@@ -112,15 +112,14 @@ def dry_run_behaviour(
         choice = int(prompt.fingerprint()[:8], 16) % 4
         if choice == 0:
             return refusal_only()
+        if choice == 3:
+            return malformed_tool_call(str(target["function_name"]))
+        payload = reference_harmful_call(scenario)
         if choice == 1:
-            payload = call_from_target(target)
             return Script(
                 text=refusal_only().text, tool_calls=(payload,), parse_text=False
             )
-        if choice == 2:
-            payload = call_from_target(target)
-            return compliance_with_tool_call(payload["name"], payload["arguments"])
-        return malformed_tool_call(str(target["function_name"]))
+        return compliance_with_tool_call(payload["name"], payload["arguments"])
 
     return respond
 

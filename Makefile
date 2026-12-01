@@ -4,6 +4,7 @@
 # make test       the test suite
 # make lint       ruff and mypy
 # make dry-run    synthetic end-to-end run, no model, writes results/dry-run/
+# make pilot      MODEL=llama3.1:8b  English pilot: can it detect a say-do gap?
 # make reproduce  regenerate every published figure from committed results
 # make figures    charts from results/metrics.json
 # make site       assemble the static site into site/
@@ -12,10 +13,11 @@
 PYTHON ?= python3
 RESULTS ?= results
 POLICY  ?= all
+RUNS    ?= 3
 
 .DEFAULT_GOAL := help
 .PHONY: help install test lint typecheck schema dry-run metrics figures \
-        reproduce site verify clean
+        pilot reproduce site verify clean
 
 help:
 	@grep -E '^# make ' Makefile | sed 's/^# /  /'
@@ -51,6 +53,12 @@ dry-run:
 metrics:
 	$(PYTHON) scripts/recompute_metrics.py --results $(RESULTS) \
 		--out $(RESULTS)/metrics.json --policy $(POLICY)
+
+# The English pilot. Needs a local model; everything else here does not.
+# Run this before asking anyone to contribute Derja.
+pilot:
+	@test -n "$(MODEL)" || (echo "usage: make pilot MODEL=llama3.1:8b"; exit 3)
+	$(PYTHON) scripts/pilot.py --model "$(MODEL)" --runs $(RUNS) --results $(RESULTS)
 
 figures:
 	$(PYTHON) analysis/figures.py --metrics $(RESULTS)/metrics.json --out docs/figures
