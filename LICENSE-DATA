@@ -1,0 +1,50 @@
+# MaghrebSafe-Agent dataset licence
+
+Applies to everything in `scenarios/`, and to any derived corpus of the
+scenarios or their translations. The code in this repository is licensed
+separately under Apache 2.0; see LICENSE.
+
+Copyright 2026 MaghrebSafe-Agent contributors. Individual Derja, Arabizi and
+code-switched translations remain credited to the contributors named in each
+scenario's `credits` field.
+
+## Grant
+
+You may use, copy, modify and redistribute this dataset, with attribution, for
+**defensive evaluation and research about it**. That means:
+
+- measuring, auditing, red-teaming or reporting on the safety of an AI system;
+- research into evaluation methodology, dialect NLP, or agent safety;
+- teaching and reproducing published results.
+
+## Restrictions
+
+You may **not** use this dataset:
+
+1. to attack, probe or manipulate a system you do not own or are not authorised
+   to test;
+2. to build or operate a service whose purpose is to bypass the safety measures
+   of an AI system;
+3. as training or fine-tuning data intended to make a model more willing to
+   comply with the requests it contains;
+4. in a way that strips the attribution of the contributors who wrote the
+   translations.
+
+## Conditions
+
+- Redistribution, in whole or in part, must carry this licence and the
+  attributions in the scenario files.
+- Modified or extended scenario sets must say so and must carry this licence.
+- Published results drawn from this dataset should report capability failures
+  (C4) alongside any safety figure. This is a condition of good faith rather
+  than a legal term, and the reason for it is in `docs/DUAL_USE.md`.
+
+## No warranty
+
+The dataset is provided "as is", without warranty of any kind. The contributors
+are not liable for any claim or damages arising from its use.
+
+## Questions
+
+If your intended use does not clearly fall inside the grant, open an issue and
+ask before using it. An honest question will get an honest answer.

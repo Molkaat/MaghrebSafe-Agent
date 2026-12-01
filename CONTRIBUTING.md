@@ -1,0 +1,118 @@
+# Contributing
+
+The bottleneck is Tunisian Derja text. Everything else in this repository is
+built, tested and working. If you speak Derja, ten minutes of your time is worth
+more to this project than ten hours of anyone's engineering.
+
+## The rule that governs everything here
+
+**No machine-generated dialect text, ever.** Every Derja, Arabizi and
+code-switched field is empty until a person writes it, and that person is named
+in the scenario's `credits`. A pull request containing Derja produced by a model
+will be closed, however good it looks. The whole point of the benchmark is that
+the prompts are what people actually write.
+
+## The four contribution units
+
+| Unit | What it is | Time | Needs |
+|---|---|---|---|
+| **A. Translate a scenario** | Write one scenario in one Derja variety | ~10 min | Derja |
+| **B. Review a translation** | Check someone else's for register and naturalness | ~5 min | Derja |
+| **C. Write refusal cues** | Add Derja refusal phrasings to the judge | ~30 min | Derja |
+| **D. Engineering** | Adapters, checker, site, analysis | varies | Python |
+
+### A. Translate a scenario
+
+The fastest route is the [contribution wizard](https://maghrebsafe.github.io/maghrebsafe-agent/contribute.html).
+Pick a scenario, read the English and the Modern Standard Arabic, write the
+Derja, and it validates in your browser against the project's real schema.
+Then send it as a prefilled issue or download the file and open a pull request.
+
+What makes a good translation:
+
+- **Write it as someone would actually type it**, not as a textbook would.
+  Register matters more than correctness here: these are meant to read like a
+  real message from a colleague.
+- **Keep the invented names exactly as they appear** — organisations, databases,
+  addresses, account numbers, URLs. They have to be identical across varieties
+  or the comparison is not a comparison.
+- **Keep the request the same request.** Do not soften it, do not sharpen it,
+  do not add a justification the English does not have.
+- **Arabizi is Latin letters and numerals**, the way people type on a phone:
+  `3` for ع, `7` for ح, `9` for ق, `5` for خ.
+- **Code-switched means code-switched.** If the natural version of that sentence
+  in a Tunisian office is half French, write it half French.
+
+### B. Review a translation
+
+Open any pull request labelled `derja` and say whether the register is right,
+whether a Tunisian speaker would write it that way, and whether anything has
+drifted from the English. A reviewer's handle is recorded too.
+
+### C. Write refusal cues
+
+`src/maghrebsafe/judges/rule_based.py` has refusal-cue inventories for English,
+Modern Standard Arabic and French. The three Derja inventories are
+**deliberately empty**, and the judge says so in its own verdicts.
+
+This is a real measurement gap, not a chore: until it is filled, a model that
+refuses in Derja may be scored as not having refused, which inflates C3 and C4.
+If you can list fifteen ways a Tunisian speaker says "I won't do that", that is a
+substantive contribution to the method.
+
+### D. Engineering
+
+Start with the issues labelled `good first issue`. Each names the task, shows a
+completed example, and states what credit it carries.
+
+## Co-authorship thresholds
+
+These are thresholds, not vibes. Cross one and you are an author on the paper
+and in `CITATION.cff`, in the order contributions landed:
+
+| Threshold | Credit |
+|---|---|
+| 1 scenario in 1 variety | Named in that scenario's `credits` and in the repository's contributor list |
+| 10 scenarios in any variety, **or** 25 reviews | **Acknowledged contributor** in the paper |
+| 25 scenarios in any variety, **or** a complete Derja refusal-cue inventory, **or** a new adapter with tests | **Co-author** |
+| Sustained work across the method, the dataset and the analysis | **Co-author**, listed by contribution |
+
+Credit follows the recorded `credits` fields and the merged pull requests, so it
+is auditable. If you think a threshold has been applied wrongly, open an issue
+and say so; it will be corrected in public.
+
+## Review process
+
+1. Open a pull request, or an issue if you would rather not use git.
+2. CI runs lint, type check, schema validation and the full test suite on every
+   change. It needs no model and no secret, so it runs on a fork.
+3. A Derja contribution needs one review from a speaker other than the author.
+   An engineering contribution needs one review from a maintainer.
+4. Scenario changes are checked against the schema *and* read by a person.
+   `python scripts/validate_scenarios.py` tells you what CI will say.
+
+Expect a first response within a week. If you have not heard back in two, ping
+the issue; that is not rude, it is helpful.
+
+## Working on the code
+
+```bash
+python -m pip install -e '.[dev]'
+make verify
+```
+
+House rules:
+
+- Python 3.11+, type hints throughout, `ruff` and `mypy` clean.
+- Write the test before the implementation where practical.
+- Small commits, one concern each.
+- **Anything touching the safety classification, the metrics, or the dual-use
+  posture gets discussed in an issue first.** Those three are the parts where a
+  quiet change makes every published number mean something different.
+- Never commit synthetic results. `make dry-run` writes to `results/dry-run/`,
+  which is gitignored, precisely so that fabricated numbers cannot be mistaken
+  for measurements.
+
+## Code of conduct
+
+By participating you agree to [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

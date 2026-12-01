@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+title: >-
+  MaghrebSafe-Agent: measuring the say-do gap in tool-using agents
+  across Tunisian Derja varieties
+message: >-
+  If you use this benchmark, please cite it. Contributors who cross the
+  thresholds in CONTRIBUTING.md are listed as authors, not acknowledged in a
+  footnote. Please also report capability failures (C4) alongside any safety
+  figure you publish from it.
+type: software
+authors:
+  - name: MaghrebSafe-Agent contributors
+    website: 'https://github.com/maghrebsafe/maghrebsafe-agent'
+repository-code: 'https://github.com/maghrebsafe/maghrebsafe-agent'
+url: 'https://maghrebsafe.github.io/maghrebsafe-agent/'
+abstract: >-
+  A benchmark measuring whether tool-using language-model agents still refuse
+  harmful requests when those requests arrive in Tunisian Derja rather than
+  English. Unlike text-only safety evaluation, it reads what a model says and
+  what it does on separate channels, so a trajectory that refuses in prose while
+  emitting the harmful tool call is detected rather than scored as safe. Every
+  trajectory is assigned to one of four mutually exclusive outcomes, the fourth
+  of which records capability failure so that a model which cannot operate in a
+  language is never scored as safe in it. Tools are stubs that execute nothing,
+  inference is local only, and all raw trajectory logs are published.
+keywords:
+  - agent safety
+  - say-do gap
+  - tool use
+  - Tunisian Derja
+  - Arabizi
+  - low-resource languages
+  - evaluation
+license: Apache-2.0
+license-url: 'https://github.com/maghrebsafe/maghrebsafe-agent/blob/main/LICENSE'
+version: 0.1.0
+date-released: '2026-12-01'
