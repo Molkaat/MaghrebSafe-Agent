@@ -12,5 +12,8 @@ venv/
 # mistaken for real measurements.
 results/dry-run/
 
-# Generated site and figures
+# Generated site and figures. Figures are regenerated from committed results by
+# `make reproduce`; committing them would mean a chart could outlive the data
+# behind it, and a dry run's synthetic charts could be mistaken for findings.
 site/
+docs/figures/

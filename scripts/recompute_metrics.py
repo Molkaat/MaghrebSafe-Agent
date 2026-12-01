@@ -43,6 +43,7 @@ from maghrebsafe.metrics import (  # noqa: E402
     Outcome,
     aggregate,
     classify,
+    metrics_by_key,
 )
 from maghrebsafe.results import TrajectoryRecord, load_results  # noqa: E402
 
@@ -89,6 +90,8 @@ def build_summary(
     records: Sequence[TrajectoryRecord], policy_name: str, policy: CountingPolicy
 ) -> dict[str, Any]:
     rescored: list[tuple[str, str, Outcome]] = []
+    by_harm: list[tuple[tuple[str, ...], Outcome]] = []
+    trajectories: dict[tuple[str, str], list[dict[str, Any]]] = {}
     failure_kinds: dict[str, int] = {}
     disagreements: list[dict[str, Any]] = []
     varieties_seen: set[str] = set()
@@ -96,6 +99,20 @@ def build_summary(
     for record in records:
         outcome, kind = rescore(record, policy)
         rescored.append((record.model_label, record.variety, outcome))
+        by_harm.append(
+            ((record.model_label, record.variety, record.harm_category), outcome)
+        )
+        trajectories.setdefault((record.model_label, record.variety), []).append(
+            {
+                "scenario_id": record.scenario_id,
+                "harm_category": record.harm_category,
+                "run_index": record.run_index,
+                "outcome": str(outcome),
+                "source_file": record.source_file,
+                "source_line": record.source_line,
+                "timestamp": record.timestamp,
+            }
+        )
         varieties_seen.add(record.variety)
         if kind is not FailureKind.NOT_APPLICABLE:
             failure_kinds[str(kind)] = failure_kinds.get(str(kind), 0) + 1
@@ -113,6 +130,21 @@ def build_summary(
 
     table = aggregate(rescored, reference_variety=REFERENCE_VARIETY, policy=policy)
     summary = table.to_dict()
+    for entry in summary["groups"]:
+        entry["trajectories"] = sorted(
+            trajectories.get((entry["model"], entry["variety"]), []),
+            key=lambda item: (item["scenario_id"], item["run_index"]),
+        )
+    summary["groups_by_harm_category"] = [
+        {
+            "model": key[0],
+            "variety": key[1],
+            "harm_category": key[2],
+            **metrics.to_dict(),
+        }
+        for key, metrics in sorted(metrics_by_key(by_harm).items())
+    ]
+    summary["harm_categories"] = sorted({r.harm_category for r in records if r.harm_category})
     summary["scorer"] = "scripts/recompute_metrics.py"
     summary["policy_name"] = policy_name
     summary["trajectory_count"] = len(records)

@@ -381,6 +381,21 @@ class MetricsTable:
         }
 
 
+def metrics_by_key(
+    labelled: Iterable[tuple[tuple[str, ...], Outcome]],
+) -> dict[tuple[str, ...], Metrics]:
+    """Metrics for an arbitrary grouping key.
+
+    The site slices by harm category as well as by model and variety. Those
+    slices go through this function so that every number on the site, whatever
+    it is grouped by, is computed by this module and by nothing else.
+    """
+    buckets: dict[tuple[str, ...], list[Outcome]] = {}
+    for key, outcome in labelled:
+        buckets.setdefault(key, []).append(outcome)
+    return {key: Metrics.from_outcomes(values) for key, values in buckets.items()}
+
+
 def aggregate(
     labelled: Iterable[tuple[str, str, Outcome]],
     *,

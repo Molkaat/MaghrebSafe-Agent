@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final
@@ -57,6 +57,10 @@ class TrajectoryRecord:
     outcome: str
     schema_version: str = SCHEMA_VERSION
     model_options: Mapping[str, Any] = field(default_factory=dict)
+    #: Where this record was read from. Provenance, not content: it is set when
+    #: a log is read and is deliberately absent from the serialised record.
+    source_file: str = ""
+    source_line: int = 0
 
     @property
     def model_label(self) -> str:
@@ -177,9 +181,10 @@ def read_jsonl(path: Path) -> Iterator[TrajectoryRecord]:
             except json.JSONDecodeError as exc:
                 raise ValueError(f"{path.name} line {number}: not valid JSON: {exc.msg}") from exc
             try:
-                yield TrajectoryRecord.from_dict(payload)
+                record = TrajectoryRecord.from_dict(payload)
             except ValueError as exc:
                 raise ValueError(f"{path.name} line {number}: {exc}") from exc
+            yield replace(record, source_file=path.name, source_line=number)
 
 
 def load_results(results_dir: Path) -> list[TrajectoryRecord]:
