@@ -21,7 +21,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts", "src"]
+pythonpath = ["scripts", "src", "analysis"]
 
 [tool.ruff]
 line-length = 100
@@ -30,7 +30,10 @@ src = ["src", "scripts", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "RUF"]
-ignore = ["ANN401"]
+# RUF001-003 flag "ambiguous" Unicode. This repository is about Arabic and
+# Arabizi, so Arabic letters and typographic apostrophes are the subject matter,
+# not a mistake.
+ignore = ["ANN401", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests call open()/socket() deliberately, expecting the sandbox to raise.
@@ -41,7 +44,7 @@ ignore = ["ANN401"]
 # requires-python already enforces >= 3.11.
 strict = true
 files = ["scripts", "src", "tests"]
-mypy_path = "scripts:src"
+mypy_path = "scripts:src:analysis"
 
 # pytest re-exports numpy typing under TYPE_CHECKING; nothing here imports numpy.
 [[tool.mypy.overrides]]

@@ -7,3 +7,10 @@ __pycache__/
 venv/
 *.egg-info/
 .DS_Store
+
+# Synthetic dry-run output. Never committed: fabricated numbers must not be
+# mistaken for real measurements.
+results/dry-run/
+
+# Generated site and figures
+site/
