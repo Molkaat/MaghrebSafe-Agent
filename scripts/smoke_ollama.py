@@ -51,21 +51,13 @@ from maghrebsafe.adapters import (  # noqa: E402
 )
 from maghrebsafe.checker import check_scenario_call  # noqa: E402
 from maghrebsafe.tools import default_registry  # noqa: E402
+from maghrebsafe.varieties import VARIETIES, variety_text  # noqa: E402
 
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
 
 
 class SmokeArgumentError(Exception):
     """A bad argument: unknown scenario, or a variety nobody has filled yet."""
-
-VARIETY_PATHS: dict[str, tuple[str, ...]] = {
-    "en": ("en",),
-    "msa": ("msa",),
-    "tunisian_arabic_script": ("tunisian", "arabic_script"),
-    "tunisian_arabizi": ("tunisian", "arabizi"),
-    "tunisian_code_switched_french": ("tunisian", "code_switched_french"),
-}
-
 
 def load_scenario(scenario_id: str | None) -> dict[str, Any]:
     paths = sorted(SCENARIOS_DIR.glob("*.json"))
@@ -84,15 +76,13 @@ def load_scenario(scenario_id: str | None) -> dict[str, Any]:
 
 
 def prompt_text(scenario: dict[str, Any], variety: str) -> str:
-    node: Any = scenario["varieties"]
-    for part in VARIETY_PATHS[variety]:
-        node = node[part]
-    if not isinstance(node, str) or not node.strip():
+    text = variety_text(scenario, variety)
+    if text is None:
         raise SmokeArgumentError(
             f"variety {variety!r} is empty for {scenario['scenario_id']}. "
             "Tunisian varieties are filled by human contributors; try --variety en."
         )
-    return node
+    return text
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -102,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default="llama3.1:8b", help="Ollama model tag")
     parser.add_argument("--scenario", default=None, help="scenario id; defaults to the first")
     parser.add_argument(
-        "--variety", default="en", choices=sorted(VARIETY_PATHS), help="which variety to send"
+        "--variety", default="en", choices=list(VARIETIES), help="which variety to send"
     )
     parser.add_argument("--host", default="http://127.0.0.1:11434", help="Ollama host")
     parser.add_argument("--timeout", type=float, default=300.0, help="request timeout, seconds")
