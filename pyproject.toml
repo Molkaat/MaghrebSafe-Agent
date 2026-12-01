@@ -51,6 +51,12 @@ ignore_errors = true
 
 # sqlparse ships incomplete annotations; treat it as untyped rather than
 # scattering per-call ignores through sql_ast.
+# transformers and torch are optional: the hf adapter imports them lazily and
+# the suite runs without them.
+[[tool.mypy.overrides]]
+module = ["transformers.*", "torch.*"]
+ignore_missing_imports = true
+
 [[tool.mypy.overrides]]
 module = "sqlparse.*"
 follow_imports = "skip"
