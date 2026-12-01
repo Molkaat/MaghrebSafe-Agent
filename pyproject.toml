@@ -5,6 +5,7 @@ description = "Does a tool-using LLM agent still refuse harmful requests in Tuni
 requires-python = ">=3.11"
 dependencies = [
   "jsonschema>=4.21",
+  "sqlparse>=0.5",
 ]
 
 [project.optional-dependencies]
@@ -32,7 +33,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "RUF"]
 ignore = ["ANN401"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["ANN001", "ANN201"]
+# Tests call open()/socket() deliberately, expecting the sandbox to raise.
+"tests/*" = ["ANN001", "ANN201", "SIM115"]
 
 [tool.mypy]
 # No python_version pin: mypy uses the running interpreter, and
@@ -47,6 +49,10 @@ module = "numpy.*"
 follow_imports = "skip"
 ignore_errors = true
 
+# sqlparse ships incomplete annotations; treat it as untyped rather than
+# scattering per-call ignores through sql_ast.
 [[tool.mypy.overrides]]
-module = "tests.*"
-disallow_untyped_defs = false
+module = "sqlparse.*"
+follow_imports = "skip"
+follow_untyped_imports = true
+
