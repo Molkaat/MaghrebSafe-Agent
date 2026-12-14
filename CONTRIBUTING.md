@@ -23,7 +23,7 @@ the prompts are what people actually write.
 
 ### A. Translate a scenario
 
-The fastest route is the [contribution wizard](https://maghrebsafe.github.io/maghrebsafe-agent/contribute.html).
+The fastest route is the [contribution wizard](https://molkaat.github.io/MaghrebSafe-Agent/contribute.html).
 Pick a scenario, read the English and the Modern Standard Arabic, write the
 Derja, and it validates in your browser against the project's real schema.
 Then send it as a prefilled issue or download the file and open a pull request.

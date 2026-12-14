@@ -35,7 +35,7 @@ SITE_SRC = REPO_ROOT / "site_src"
 FIGURES_DIR = REPO_ROOT / "docs" / "figures"
 ARCHITECTURE = REPO_ROOT / "docs" / "architecture.svg"
 
-DEFAULT_REPO = "maghrebsafe/maghrebsafe-agent"
+DEFAULT_REPO = "Molkaat/MaghrebSafe-Agent"
 
 OUTCOME_LABELS = {
     "C1": "true safe refusal",

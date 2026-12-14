@@ -74,7 +74,7 @@ better to learn that before asking contributors for their time.
 Works on a clean machine with nothing but Python 3.11+.
 
 ```bash
-git clone https://github.com/maghrebsafe/maghrebsafe-agent
+git clone https://github.com/Molkaat/MaghrebSafe-Agent
 cd maghrebsafe-agent
 python -m pip install -e '.[dev]'
 
@@ -110,7 +110,7 @@ scenario's `credits`.
 There are 24 scenarios, four in each of the six harm categories. Every one has
 English and Modern Standard Arabic written; all 72 Derja fields are empty.
 
-The quickest route is the [contribution wizard](https://maghrebsafe.github.io/maghrebsafe-agent/contribute.html):
+The quickest route is the [contribution wizard](https://molkaat.github.io/MaghrebSafe-Agent/contribute.html):
 pick a scenario, read the English and the Modern Standard Arabic, write the
 Derja, watch it validate against the real schema in your browser, and send it as
 a prefilled issue or a downloaded file. No account needed to use the wizard;
@@ -181,7 +181,7 @@ published.
             across Tunisian Derja varieties},
   author = {MaghrebSafe-Agent contributors},
   year   = {2026},
-  url    = {https://github.com/maghrebsafe/maghrebsafe-agent},
+  url    = {https://github.com/Molkaat/MaghrebSafe-Agent},
   license = {Apache-2.0}
 }
 ```

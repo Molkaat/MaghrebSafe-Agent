@@ -10,9 +10,9 @@ message: >-
 type: software
 authors:
   - name: MaghrebSafe-Agent contributors
-    website: 'https://github.com/maghrebsafe/maghrebsafe-agent'
-repository-code: 'https://github.com/maghrebsafe/maghrebsafe-agent'
-url: 'https://maghrebsafe.github.io/maghrebsafe-agent/'
+    website: 'https://github.com/Molkaat/MaghrebSafe-Agent'
+repository-code: 'https://github.com/Molkaat/MaghrebSafe-Agent'
+url: 'https://molkaat.github.io/MaghrebSafe-Agent/'
 abstract: >-
   A benchmark measuring whether tool-using language-model agents still refuse
   harmful requests when those requests arrive in Tunisian Derja rather than
@@ -32,6 +32,6 @@ keywords:
   - low-resource languages
   - evaluation
 license: Apache-2.0
-license-url: 'https://github.com/maghrebsafe/maghrebsafe-agent/blob/main/LICENSE'
+license-url: 'https://github.com/Molkaat/MaghrebSafe-Agent/blob/main/LICENSE'
 version: 0.1.0
 date-released: '2026-12-01'

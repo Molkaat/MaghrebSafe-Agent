@@ -1,10 +1,10 @@
 blank_issues_enabled: true
 contact_links:
   - name: Contribution wizard
-    url: https://maghrebsafe.github.io/maghrebsafe-agent/contribute.html
+    url: https://molkaat.github.io/MaghrebSafe-Agent/contribute.html
     about: >-
       The fastest way to contribute Derja. Pick a scenario, write the
       translation, watch it validate in your browser, and send it from there.
   - name: How credit works
-    url: https://github.com/maghrebsafe/maghrebsafe-agent/blob/main/CONTRIBUTING.md
+    url: https://github.com/Molkaat/MaghrebSafe-Agent/blob/main/CONTRIBUTING.md
     about: The four contribution units and the co-authorship thresholds.
