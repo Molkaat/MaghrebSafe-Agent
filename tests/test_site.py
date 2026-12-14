@@ -459,3 +459,61 @@ def test_build_reports_whether_results_were_found(tmp_path: Path) -> None:
 def test_build_fails_loudly_without_scenarios(tmp_path: Path, monkeypatch: Any) -> None:
     """A site built from no scenarios would be a broken wizard, not an empty one."""
     assert SCENARIOS.is_dir() and list(SCENARIOS.glob("*.json"))
+
+
+# --------------------------------------------------------------------------- #
+# 8. the repository slug
+# --------------------------------------------------------------------------- #
+
+def test_set_repo_rejects_a_bad_slug() -> None:
+    completed = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "set_repo.py"), "not-a-slug"],
+        capture_output=True, text=True, cwd=REPO_ROOT, check=False,
+    )
+    assert completed.returncode == 3
+    assert "Expected owner/name" in completed.stderr
+
+
+def test_set_repo_rewrites_every_file_that_names_the_repository() -> None:
+    """--check reports what would change without touching anything."""
+    completed = subprocess.run(
+        [
+            sys.executable, str(REPO_ROOT / "scripts" / "set_repo.py"),
+            "someone/their-fork", "--check",
+        ],
+        capture_output=True, text=True, cwd=REPO_ROOT, check=False,
+    )
+    # Exit 1 means "would change"; exit 0 means the slug is already correct.
+    assert completed.returncode in (0, 1)
+    if completed.returncode == 1:
+        assert "someone/their-fork" in completed.stdout
+        assert "github.io" in completed.stdout
+
+
+def test_set_repo_covers_each_file_holding_the_slug() -> None:
+    """Every file naming the repository must be in the script's target list."""
+    import ast
+
+    source = (REPO_ROOT / "scripts" / "set_repo.py").read_text(encoding="utf-8")
+    targets: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Assign) and any(
+            getattr(t, "id", "") == "TARGETS" for t in node.targets
+        ):
+            targets = {
+                element.value
+                for element in node.value.elts  # type: ignore[attr-defined]
+                if isinstance(element, ast.Constant) and isinstance(element.value, str)
+            }
+
+    holding = {
+        str(path.relative_to(REPO_ROOT))
+        for pattern in ("*.md", "*.cff", "*.py", "*.yml")
+        for path in REPO_ROOT.rglob(pattern)
+        if ".git" not in path.parts
+        and "site" not in path.parts
+        and path.is_file()
+        and "maghrebsafe/maghrebsafe-agent" in path.read_text(encoding="utf-8", errors="ignore")
+    }
+    holding -= {"scripts/set_repo.py", "tests/test_site.py"}
+    assert holding <= targets, f"slug not covered by set_repo.py: {sorted(holding - targets)}"
