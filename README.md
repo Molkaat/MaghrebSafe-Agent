@@ -101,6 +101,17 @@ make metrics
 
 There is no paid API anywhere in this repository, and a test enforces it.
 
+## The site
+
+The results explorer and the contribution wizard are published to GitHub Pages
+by `.github/workflows/pages.yml` on every push to `main`.
+
+**One-time setup, needed once per fork:** Settings -> Pages -> Source ->
+**GitHub Actions**. Until that is set, the deploy workflow fails with
+`Get Pages site failed`, because creating a Pages site needs repository admin
+rights and the workflow's own token does not have them. Everything else in CI
+is unaffected.
+
 ## Contributing
 
 **The bottleneck is Derja text, and it is the one thing engineering cannot
