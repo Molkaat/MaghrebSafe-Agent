@@ -5,8 +5,12 @@ Takes the JSON that tools/worksheet.html exports and writes it into the scenario
 files and the refusal cue files, sets the contributor credit for every variety it
 fills, and then runs the schema validator.
 
+    python scripts/import_worksheet.py
     python scripts/import_worksheet.py derja-worksheet.json
-    python scripts/import_worksheet.py derja-worksheet.json --dry-run
+    python scripts/import_worksheet.py --dry-run
+
+With no path it takes the newest export it can find, looking in the current
+directory, then your Downloads folder, which is where a browser usually puts it.
 
 It never clears a field: a blank in the export leaves whatever is in the
 repository alone. Cue files keep their explanatory headers; only the phrasings
@@ -40,6 +44,32 @@ def load_scenarios() -> dict[str, Path]:
     return index
 
 
+def find_export() -> Path | None:
+    """The newest worksheet export, in the working directory or Downloads.
+
+    A browser downloads to Downloads, not to the repository, and names repeat
+    exports "derja-worksheet (1).json". Picking the newest match beats asking
+    for a path that is awkward to type on Windows.
+    """
+    home = Path.home()
+    places = [
+        Path("."),
+        home / "Downloads",
+        home / "Téléchargements",
+        home / "Downloads" / "derja",
+    ]
+    found: list[Path] = []
+    for place in places:
+        try:
+            if place.is_dir():
+                found.extend(place.glob("derja-worksheet*.json"))
+        except OSError:
+            continue
+    if not found:
+        return None
+    return max(found, key=lambda f: f.stat().st_mtime)
+
+
 def header_of(path: Path) -> str:
     """The leading comment block of a cue file, which explains how to fill it."""
     if not path.exists():
@@ -57,11 +87,33 @@ def header_of(path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("export", help="the JSON downloaded from the worksheet")
+    parser.add_argument(
+        "export",
+        nargs="?",
+        help="the JSON downloaded from the worksheet; omit to find the newest one",
+    )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
-    payload: dict[str, Any] = json.loads(Path(args.export).read_text(encoding="utf-8"))
+    if args.export:
+        export = Path(args.export)
+        if not export.exists():
+            print(f"no such file: {export}")
+            guess = find_export()
+            if guess is not None:
+                print(f"did you mean: {guess}")
+            return 3
+    else:
+        guess = find_export()
+        if guess is None:
+            print("no derja-worksheet*.json found here or in your Downloads folder.")
+            print("Press Export in the worksheet, then run this again,")
+            print("or pass the path: python scripts/import_worksheet.py <file>")
+            return 3
+        export = guess
+        print(f"using {export}")
+
+    payload: dict[str, Any] = json.loads(export.read_text(encoding="utf-8"))
     if payload.get("format") != "maghrebsafe-worksheet-v1":
         print(f"not a worksheet export: {args.export}")
         return 3

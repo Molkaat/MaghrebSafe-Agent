@@ -27,10 +27,11 @@ the end for refusal cues.
 
 When you are done press Export, then:
 
-    python scripts/import_worksheet.py derja-worksheet.json
+    python scripts/import_worksheet.py
 
-That writes your text into the scenario files, credits you for every variety you
-filled, updates the cue files, and runs the validator. Add `--dry-run` to see
+It finds the file your browser downloaded, then writes your text into the
+scenario files, credits you for every variety you filled, updates the cue files,
+and runs the validator. Add `--dry-run` to see
 what it would change without changing it. A blank box never clears something
 that is already there.
 
