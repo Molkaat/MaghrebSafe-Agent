@@ -126,6 +126,7 @@
 
 <footer>
   <button class="primary" id="export">Export JSON</button>
+  <button id="reset" title="Discard what this browser has saved and show the committed text">Reload from repo</button>
   <span class="saved" id="saved">autosaves as you type</span>
   <span class="note" style="margin-left:auto">
     then: <code>python scripts/import_worksheet.py &lt;file&gt;</code>
@@ -277,6 +278,17 @@ document.getElementById("cues").innerHTML = CUES.map(([k, label, rtl]) => `
 CUES.forEach(([k]) => {
   const ta = document.getElementById("c-" + k);
   ta.addEventListener("input", () => { store.cues[k] = ta.value; save(); });
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  const ok = confirm(
+    "Discard everything this browser has saved and show the text committed in the "
+    + "repository instead?\n\nAnything you have typed here and not yet exported "
+    + "will be lost."
+  );
+  if (!ok) return;
+  try { localStorage.removeItem(KEY); } catch (e) { /* nothing saved anyway */ }
+  location.reload();
 });
 
 document.getElementById("export").addEventListener("click", () => {
