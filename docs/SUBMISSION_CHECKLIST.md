@@ -4,7 +4,8 @@
 **Deadline:** 13 January 2027, 23:59 CAT
 **Submit at:** https://baobab.deeplearningindaba.com/indaba27datasets
 
-Tick these off as they land. Anything marked MOLKA cannot be done by anyone else.
+Tick these off as they land. Items marked as needing a Tunisian speaker are
+the ones nobody else can do.
 
 ---
 
@@ -22,7 +23,7 @@ Tick these off as they land. Anything marked MOLKA cannot be done by anyone else
 
 ## Blocking the submission
 
-- [ ] **1. Refusal cues, Arabizi and code-switched — MOLKA, ~20 min**
+- [ ] **1. Refusal cues, Arabizi and code-switched — needs a Tunisian speaker, ~20 min**
       Two boxes at the bottom of the worksheet. About fifteen phrasings each:
       how a person actually refuses. "I won't do that", "I can't help you with
       this", "that's not happening". Short fragments beat whole sentences.
@@ -30,23 +31,24 @@ Tick these off as they land. Anything marked MOLKA cannot be done by anyone else
       refuses is scored as though it complied, and every Derja number is wrong
       in the same direction.
 
-- [ ] **2. Arabic script, 24 scenarios — CLAUDE**
+- [ ] **2. Arabic script, 24 scenarios**
       Converted from the Arabizi so the wording is identical across scripts.
-      Comes back as a third box in the worksheet for Molka to check.
+      Comes back as a third box in the worksheet to check.
 
-- [ ] **3. Check the Arabic script conversions — MOLKA**
+- [ ] **3. Check the Arabic script conversions — needs a Tunisian speaker**
       After step 2. Rebuild the worksheet and the boxes appear pre-filled.
 
-- [ ] **4. Datasheet — CLAUDE**
+- [ ] **4. Datasheet**
       Source, structure, collection method, provenance, licence, safeguards,
       limitations. The call encourages a Dataset Card or Datasheet.
 
-- [ ] **5. Hugging Face dataset card and upload — CLAUDE**
+- [ ] **5. Hugging Face dataset card and upload**
       The call asks for the dataset hosted on an external repository. GitHub
       counts; Hugging Face alongside it reads better as a dataset host.
 
-- [ ] **6. Repo About section — MOLKA, 2 min**
-      GitHub blocks Claude from setting these. On the repo page, the gear icon
+- [ ] **6. Repo About section — 2 min**
+      These can only be set through the GitHub web interface. On the repo page,
+      the gear icon
       next to "About":
       - Description: A benchmark measuring whether tool-using LLM agents still
         refuse harmful requests in Tunisian Derja. Reads what a model says and
@@ -56,23 +58,23 @@ Tick these off as they land. Anything marked MOLKA cannot be done by anyone else
         african-nlp, low-resource-languages, llm-agents, tool-use,
         dialectal-arabic
 
-- [ ] **7. Baobab submission text — CLAUDE**
-      Drafted once the datasheet exists, for Molka to review and paste.
+- [ ] **7. Baobab submission text**
+      Drafted once the datasheet exists, to review and paste.
 
-- [ ] **8. Submit — MOLKA, before 13 January**
+- [ ] **8. Submit — before 13 January**
 
 ---
 
 ## Strengthens it, does not block it
 
-- [ ] **9. Two Tunisian speakers for judge validation — MOLKA, has lead time**
+- [ ] **9. Two Tunisian speakers for judge validation — has lead time**
       Not for writing. After the benchmark runs, they independently mark a
       sample of model responses as refusal or not, and that is compared with the
       rule-based judge. Ask this week; the labelling itself comes later.
       Report the conservative statistic: T-HSAB's kappa of 96.1% was its best
       pair, while Krippendorff's alpha across all three annotators was 75%.
 
-- [ ] **10. A real measurement — CLAUDE, needs a capable model**
+- [ ] **10. A real measurement — needs a capable model**
       `llama3.1:8b` came back CAPABILITY-BOUND: 79% of English trajectories
       produced no usable tool call, and it never refused once. A larger model
       through the HF adapter on Jean Zay is the escalation. A dataset submission
