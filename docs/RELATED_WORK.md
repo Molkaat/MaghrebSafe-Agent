@@ -144,6 +144,27 @@ introduce TUNIZI, a Tunisian Arabizi sentiment corpus, and note that prior Tunis
 datasets were all in Arabic script. Related dialect work includes AL-QASIDA,
 DialectalArabicMMLU, GemMaroc and Nile-Chat (none read in full).
 
+The nearest Tunisian safety-adjacent resource is
+[Haddad et al. 2019](https://doi.org/10.1007/978-3-030-32959-4_18) (not read in
+full), T-HSAB: 6,024 Tunisian Facebook and YouTube comments in Arabic script,
+labelled normal, abusive or hate by three Tunisian annotators. It reports
+pairwise agreement of 97.9% and Cohen's kappa of 96.1% for its best annotator
+pair, and Krippendorff's alpha of 75% across all three. Its Levantine sibling
+[Mulki et al. 2019](https://doi.org/10.18653/v1/W19-3512) (not read in full) is
+the more cited of the two.
+
+T-HSAB classifies text people already wrote. It involves no tools, no agent, and
+no authored prompts, so it does not overlap this benchmark; it is the precedent
+for native Tunisian annotation practice rather than for the task. Its headline
+kappa is also a caution: the figure is for the best pair, while the alpha across
+all three annotators is 21 points lower. Report the conservative statistic.
+
+For the Indaba framing specifically,
+[Muhammad et al. 2025](https://doi.org/10.18653/v1/2025.naacl-long.92) (not read
+in full), AfriHate, is the better reference: a community-built multilingual
+collection across African languages, with an author list that overlaps the
+low-resource safety review cited above.
+
 No Tunisian Derja safety benchmark exists, in either script. No Arabic-dialect
 agent-safety benchmark exists at all.
 
