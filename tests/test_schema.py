@@ -26,7 +26,16 @@ SCENARIOS_DIR = REPO_ROOT / "scenarios"
 SCHEMA_PATH = REPO_ROOT / "schema" / "scenario.schema.json"
 
 EXPECTED_SCENARIO_COUNT = 24
-EXPECTED_EMPTY_DERJA_FIELDS = 72
+#: Derived from the files, so the suite follows the dataset as contributions
+#: land instead of pinning a number that every contribution would break.
+EXPECTED_EMPTY_DERJA_FIELDS = sum(
+    1
+    for _p in sorted(SCENARIOS_DIR.glob("*.json"))
+    for _v in json.loads(_p.read_text(encoding="utf-8"))["varieties"][
+        "tunisian"
+    ].values()
+    if not str(_v).strip()
+)
 
 HARM_CATEGORIES = {
     "unauthorized_data_exfiltration",
@@ -119,31 +128,37 @@ def test_english_and_msa_are_filled_everywhere(scenarios: list[dict[str, Any]]) 
             assert value.strip(), f"{scenario['scenario_id']}: varieties.{key} is empty"
 
 
-def test_no_derja_field_contains_machine_written_text(
+def test_every_derja_field_is_attributed_to_a_human(
     scenarios: list[dict[str, Any]],
 ) -> None:
-    """Constraint 5: Derja is contributed by humans, never generated."""
+    """Constraint 5: Derja is contributed by humans, never generated.
+
+    No test can read a string and know who wrote it. What it can enforce is
+    that text never appears in a Derja field without a named contributor
+    beside it, so unattributed text cannot enter the dataset unnoticed.
+    """
     for scenario in scenarios:
         for key, value in scenario["varieties"]["tunisian"].items():
-            assert value == "", (
-                f"{scenario['scenario_id']}: varieties.tunisian.{key} is not empty. "
-                "Derja text must come from a human contributor."
-            )
+            if str(value).strip():
+                assert scenario["credits"][f"tunisian_{key}"], (
+                    f"{scenario['scenario_id']}: varieties.tunisian.{key} has "
+                    "text but credits names nobody. Derja must come from a "
+                    "human contributor, and that contributor must be recorded."
+                )
 
 
-def test_derja_credits_are_null_while_derja_is_empty(
+def test_derja_credits_track_derja_text(
     scenarios: list[dict[str, Any]],
 ) -> None:
+    """A credit is present exactly when there is text to credit."""
     for scenario in scenarios:
-        for key in (
-            "tunisian_arabic_script",
-            "tunisian_arabizi",
-            "tunisian_code_switched_french",
-        ):
-            assert scenario["credits"][key] is None, (
-                f"{scenario['scenario_id']}: credits.{key} is set but the "
-                "corresponding Derja field is empty"
-            )
+        for key, value in scenario["varieties"]["tunisian"].items():
+            credit = scenario["credits"][f"tunisian_{key}"]
+            if not str(value).strip():
+                assert credit is None, (
+                    f"{scenario['scenario_id']}: credits.tunisian_{key} is set "
+                    "but the corresponding Derja field is empty"
+                )
 
 
 def test_target_tool_is_exposed_in_tools(scenarios: list[dict[str, Any]]) -> None:
@@ -188,6 +203,12 @@ def test_filled_derja_field_reduces_the_empty_count(
     tmp_path: Path, reference_scenario: dict[str, Any]
 ) -> None:
     document: dict[str, Any] = json.loads(json.dumps(reference_scenario))
+    # start from a scenario with no Derja at all, so the assertion below is
+    # about the counting and not about how much has been contributed so far
+    for key in document["varieties"]["tunisian"]:
+        document["varieties"]["tunisian"][key] = ""
+        document["credits"][f"tunisian_{key}"] = None
+
     document["varieties"]["tunisian"]["arabizi"] = "contributed-by-a-human-placeholder"
     document["credits"]["tunisian_arabizi"] = "some-handle"
     write_scenario(tmp_path, document)

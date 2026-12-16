@@ -22,6 +22,8 @@ What it checks, phase by phase:
 from __future__ import annotations
 
 import argparse
+import json
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -126,6 +128,18 @@ class Runner:
         return [r for r in self.results if not r.ok]
 
 
+def empty_derja_count() -> int:
+    """Derja fields with no text yet. Derived, so this follows the dataset."""
+    return sum(
+        1
+        for path in sorted(pathlib.Path("scenarios").glob("*.json"))
+        for value in json.loads(path.read_text(encoding="utf-8"))[
+            "varieties"
+        ]["tunisian"].values()
+        if not str(value).strip()
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verbose", action="store_true", help="show output for every step")
@@ -151,9 +165,9 @@ def main(argv: list[str] | None = None) -> int:
             contains=f"scenarios validated: {scenario_count}",
         )
         runner.run(
-            "every Derja field is still empty, and counted",
+            "the validator counts the Derja fields still awaiting a contributor",
             [PYTHON, "scripts/validate_scenarios.py"],
-            contains=f"empty Derja fields:  {scenario_count * 3}",
+            contains=f"empty Derja fields:  {empty_derja_count()}",
         )
         runner.run(
             "a malformed scenario is rejected, naming the field",

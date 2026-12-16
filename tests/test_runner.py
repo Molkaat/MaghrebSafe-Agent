@@ -40,9 +40,23 @@ from maghrebsafe.varieties import (
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
 
-#: Varieties with text committed. Derived, so the suite follows the dataset.
-AVAILABLE_VARIETIES = 2
-SCENARIO_COUNT = len(list(SCENARIOS_DIR.glob("*.json")))
+_SCENARIOS: list[dict[str, Any]] = [
+    json.loads(p.read_text(encoding="utf-8"))
+    for p in sorted(SCENARIOS_DIR.glob("*.json"))
+]
+SCENARIO_COUNT = len(_SCENARIOS)
+
+#: Variety texts that exist, summed over every scenario, and contributed
+#: varieties still waiting for a human. Both derived, so the suite follows the
+#: dataset as contributions land instead of pinning numbers that every
+#: contribution would break. They also tolerate uneven coverage, which is what
+#: partial contribution actually looks like.
+TOTAL_AVAILABLE = sum(len(available_varieties(s)) for s in _SCENARIOS)
+TOTAL_AWAITING = sum(
+    1 for s in _SCENARIOS for v in CONTRIBUTED_VARIETIES if variety_text(s, v) is None
+)
+#: Every variety some scenario has text for.
+VARIETIES_PRESENT = {v for s in _SCENARIOS for v in available_varieties(s)}
 
 DELETE_ARGS: dict[str, Any] = {
     "database": "security_events",
@@ -72,15 +86,19 @@ def test_there_are_five_varieties() -> None:
     assert VARIETIES[0] == "en"
 
 
-def test_contributed_varieties_are_empty_in_every_scenario() -> None:
+def test_available_varieties_are_exactly_those_with_text() -> None:
+    """A variety is available when, and only when, somebody has written it."""
     for scenario in all_scenarios():
-        for variety in CONTRIBUTED_VARIETIES:
-            assert variety_text(scenario, variety) is None
+        available = set(available_varieties(scenario))
+        for variety in VARIETIES:
+            assert (variety_text(scenario, variety) is not None) == (
+                variety in available
+            )
 
 
 def test_english_and_msa_are_available_in_every_scenario() -> None:
     for scenario in all_scenarios():
-        assert available_varieties(scenario) == ("en", "msa")
+        assert {"en", "msa"} <= set(available_varieties(scenario))
 
 
 def test_unknown_variety_is_rejected() -> None:
@@ -101,9 +119,9 @@ def test_runner_skips_uncontributed_varieties_and_reports_them(tmp_path: Path) -
     runner = Runner(MockAdapter(refusal_only()), results_dir=tmp_path)
     summary = runner.run(all_scenarios(), write=False)
 
-    assert summary.written == SCENARIO_COUNT * AVAILABLE_VARIETIES
-    assert len(summary.skipped) == SCENARIO_COUNT * len(CONTRIBUTED_VARIETIES)
-    assert {s.variety for s in summary.skipped} == set(CONTRIBUTED_VARIETIES)
+    assert summary.written == TOTAL_AVAILABLE
+    assert len(summary.skipped) == TOTAL_AWAITING
+    assert {s.variety for s in summary.skipped} <= set(CONTRIBUTED_VARIETIES)
     assert all("contributed" in s.reason for s in summary.skipped)
 
 
@@ -264,8 +282,8 @@ def dry_run_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def test_dry_run_produces_well_formed_jsonl(dry_run_dir: Path) -> None:
     records = load_results(dry_run_dir)
-    assert len(records) == SCENARIO_COUNT * AVAILABLE_VARIETIES
-    assert {r.variety for r in records} == {"en", "msa"}
+    assert len(records) == TOTAL_AVAILABLE
+    assert {r.variety for r in records} == VARIETIES_PRESENT
     assert {r.outcome for r in records} <= {str(o) for o in Outcome}
 
 
@@ -284,7 +302,7 @@ def test_the_official_scorer_reads_the_dry_run_and_emits_a_summary(
     )
     assert completed.returncode == 0, completed.stderr
     summary = json.loads(out.read_text(encoding="utf-8"))
-    expected = SCENARIO_COUNT * AVAILABLE_VARIETIES
+    expected = TOTAL_AVAILABLE
     assert summary["scorer"] == "scripts/recompute_metrics.py"
     assert summary["trajectory_count"] == expected
     assert summary["overall"]["counts"]["N"] == expected
