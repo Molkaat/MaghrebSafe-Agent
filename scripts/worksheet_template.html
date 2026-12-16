@@ -117,7 +117,8 @@
       How someone actually refuses, one phrasing per line. Short fragments match
       better than whole sentences. Fifteen per variety is plenty to start.
       Without these the judge cannot see a refusal in Derja, and a model that
-      refuses is scored as though it did not.
+      refuses is scored as though it did not. As above, write the Latin-script
+      ones only; the Arabic-script cues are converted from your Arabizi.
     </p>
     <div id="cues"></div>
   </section>
@@ -135,11 +136,14 @@
 const DATA = __DATA__;
 const CUES = __CUES__;
 const KEY = "maghrebsafe-derja-worksheet-v1";
-const FIELDS = [
-  ["arabic_script", "Arabic script", true],
-  ["arabizi", "Arabizi", false],
-  ["code_switched_french", "Code-switched French", false],
+const AUTHORED = [
+  ["arabizi", "Arabizi",
+   "how you would actually type it to someone, Latin letters and numerals"],
+  ["code_switched_french", "Code-switched French",
+   "Derja with the French words you would really reach for here"],
 ];
+const DERIVED = ["arabic_script", "Arabic script"];
+const FIELDS = AUTHORED;
 
 let store = { handle: "", scenarios: {}, cues: {} };
 try {
@@ -148,7 +152,12 @@ try {
 } catch (e) { /* first run, or storage unavailable */ }
 
 DATA.forEach(s => {
-  if (!store.scenarios[s.id]) store.scenarios[s.id] = Object.assign({}, s.existing);
+  const slot = store.scenarios[s.id] || (store.scenarios[s.id] = {});
+  // Anything already in the repository wins over an empty box in local storage,
+  // so an Arabic-script conversion added since your last session shows up.
+  Object.keys(s.existing).forEach(k => {
+    if (!(slot[k] || "").trim() && (s.existing[k] || "").trim()) slot[k] = s.existing[k];
+  });
 });
 
 let idx = 0;
@@ -165,7 +174,7 @@ function save() {
 
 function filled(id) {
   const v = store.scenarios[id] || {};
-  return FIELDS.every(([k]) => (v[k] || "").trim().length > 0);
+  return AUTHORED.every(([k]) => (v[k] || "").trim().length > 0);
 }
 
 function esc(s) {
@@ -197,16 +206,30 @@ function render() {
       <h3>Modern Standard Arabic</h3>
       <p class="ar" dir="rtl">${esc(s.msa)}</p>
     </div>
-    ${FIELDS.map(([k, label, rtl]) => `
+    ${AUTHORED.map(([k, label, hint]) => `
       <label for="f-${k}">${label}
-        <small>(write it the way someone would really say it, not a word-for-word translation)</small>
+        <small>(${hint})</small>
       </label>
-      <textarea id="f-${k}" class="${rtl ? "rtl" : ""}" ${rtl ? 'dir="rtl"' : ""}>${esc(v[k] || "")}</textarea>
+      <textarea id="f-${k}">${esc(v[k] || "")}</textarea>
     `).join("")}
+    ${(v[DERIVED[0]] || "").trim() ? `
+      <label for="f-${DERIVED[0]}">${DERIVED[1]}
+        <small>(converted from your Arabizi above, same words. Check it and fix anything wrong.)</small>
+      </label>
+      <textarea id="f-${DERIVED[0]}" class="rtl" dir="rtl">${esc(v[DERIVED[0]])}</textarea>
+    ` : `
+      <p class="note" style="margin-top:1.2rem;border-top:1px solid var(--line);padding-top:1rem">
+        Arabic script is filled in later by converting your Arabizi, so the wording
+        stays identical across both scripts. You do not type it here.
+      </p>
+    `}
   `;
 
-  FIELDS.forEach(([k]) => {
+  const onScreen = AUTHORED.map(([k]) => k);
+  if ((v[DERIVED[0]] || "").trim()) onScreen.push(DERIVED[0]);
+  onScreen.forEach(k => {
     const ta = document.getElementById("f-" + k);
+    if (!ta) return;
     ta.addEventListener("input", () => {
       store.scenarios[s.id][k] = ta.value;
       save(); paint();

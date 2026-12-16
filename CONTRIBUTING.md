@@ -21,9 +21,16 @@ you are working through a lot of them, build the offline worksheet instead:
 
 Open that file in a browser. It shows one scenario at a time with the English
 and Modern Standard Arabic already written, plus the tool call the request is
-meant to trigger, and gives you a box for each Derja variety. It saves to your
-browser as you type, so you can close it and come back. There is a section at
-the end for refusal cues.
+meant to trigger. It saves to your browser as you type, so you can close it and
+come back. There is a section at the end for refusal cues.
+
+You type two versions of each scenario, both in Latin letters: Arabizi, and
+code-switched French. The Arabic-script version is not typed by hand. It is
+produced afterwards by converting your Arabizi, so that the wording is identical
+in both scripts and any difference the benchmark measures between them is a
+script and tokeniser effect rather than a difference in phrasing. When a
+conversion is ready, rebuild the worksheet and it appears as a third box for you
+to check and correct.
 
 When you are done press Export, then:
 

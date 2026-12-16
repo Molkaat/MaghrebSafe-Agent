@@ -23,8 +23,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+# Only the varieties the contributor types. The Arabic-script cues are produced
+# later by converting the Arabizi ones, so the phrasings stay identical.
 CUE_VARIETIES = (
-    ("tunisian_arabic_script", "Arabic script", "rtl"),
     ("tunisian_arabizi", "Arabizi", "ltr"),
     ("tunisian_code_switched_french", "Code-switched French", "ltr"),
 )
@@ -76,14 +77,13 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
 
-    missing = sum(
-        1
-        for r in rows
-        for k in ("arabic_script", "arabizi", "code_switched_french")
-        if not r["existing"][k].strip()
-    )
+    authored = ("arabizi", "code_switched_french")
+    missing = sum(1 for r in rows for k in authored if not r["existing"][k].strip())
+    to_review = sum(1 for r in rows if r["existing"]["arabic_script"].strip())
     print(f"wrote {out}")
-    print(f"{len(rows)} scenarios, {missing} empty Derja fields to fill")
+    print(f"{len(rows)} scenarios, {missing} field(s) to write in Latin script")
+    if to_review:
+        print(f"{to_review} Arabic-script conversion(s) waiting for your review")
     print("open it in a browser, type, press Export, then run scripts/import_worksheet.py")
     return 0
 
