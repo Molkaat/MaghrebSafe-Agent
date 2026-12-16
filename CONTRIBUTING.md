@@ -12,6 +12,28 @@ in the scenario's `credits`. A pull request containing Derja produced by a model
 will be closed, however good it looks. The whole point of the benchmark is that
 the prompts are what people actually write.
 
+## Doing many scenarios in one sitting
+
+The website's contribution form is the easiest way to send a single scenario. If
+you are working through a lot of them, build the offline worksheet instead:
+
+    make worksheet          # writes tools/worksheet.html
+
+Open that file in a browser. It shows one scenario at a time with the English
+and Modern Standard Arabic already written, plus the tool call the request is
+meant to trigger, and gives you a box for each Derja variety. It saves to your
+browser as you type, so you can close it and come back. There is a section at
+the end for refusal cues.
+
+When you are done press Export, then:
+
+    python scripts/import_worksheet.py derja-worksheet.json
+
+That writes your text into the scenario files, credits you for every variety you
+filled, updates the cue files, and runs the validator. Add `--dry-run` to see
+what it would change without changing it. A blank box never clears something
+that is already there.
+
 ## The four contribution units
 
 | Unit | What it is | Time | Needs |
