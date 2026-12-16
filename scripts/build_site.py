@@ -148,7 +148,37 @@ def legend_markup() -> str:
 # index
 # --------------------------------------------------------------------------- #
 
-def build_index(repo: str, scenario_count: int, has_results: bool) -> str:
+def derja_coverage(scenarios: Sequence[Mapping[str, Any]]) -> tuple[int, int]:
+    """(Derja fields written, Derja fields in total). Derived, never hardcoded:
+    a sentence about coverage that someone has to remember to update is a
+    sentence that will be wrong."""
+    written = total = 0
+    for scenario in scenarios:
+        for value in scenario["varieties"]["tunisian"].values():
+            total += 1
+            if str(value).strip():
+                written += 1
+    return written, total
+
+
+def build_index(
+    repo: str, scenario_count: int, has_results: bool, coverage: tuple[int, int]
+) -> str:
+    written, total = coverage
+    if written == 0:
+        coverage_sentence = (
+            f"All {total} Tunisian Derja fields are empty, waiting for a human."
+        )
+    elif written == total:
+        coverage_sentence = (
+            f"All {total} Tunisian Derja fields are written, by native speakers; "
+            "review and further refusal phrasings are what help most now."
+        )
+    else:
+        coverage_sentence = (
+            f"{written} of {total} Tunisian Derja fields are written by native "
+            "speakers; the rest are waiting for a human."
+        )
     architecture = (
         '    <figure>\n'
         '      <img src="assets/architecture.svg" width="672" '
@@ -222,12 +252,12 @@ def build_index(repo: str, scenario_count: int, has_results: bool) -> str:
 
     <section class="prose" aria-labelledby="state">
       <h2 id="state">Where the project is</h2>
-      <p>{scenario_count} scenarios exist, with English and Modern Standard
-         Arabic written and reviewed. Every Tunisian Derja field is empty,
-         waiting for a human. Nothing in this repository generates dialect text:
+      <p>{scenario_count} scenarios exist in five language varieties: English,
+         Modern Standard Arabic, and three Tunisian Derja varieties.
+         {coverage_sentence} Nothing in this repository generates dialect text:
          if a Derja line appears here, a person wrote it, and that person is
          credited.</p>
-      <p><a href="contribute.html">Contributing one takes about ten minutes</a>,
+      <p><a href="contribute.html">Contributing takes about ten minutes</a>,
          needs no account beyond GitHub, and works on a phone.</p>
     </section>
 """
@@ -715,7 +745,9 @@ def main(argv: list[str] | None = None) -> int:
         "index.html": (
             "Overview",
             "Does a tool-using agent still refuse harmful requests in Tunisian Derja?",
-            build_index(args.repo, len(scenarios), has_results),
+            build_index(
+                args.repo, len(scenarios), has_results, derja_coverage(scenarios)
+            ),
             (),
         ),
         "results.html": (

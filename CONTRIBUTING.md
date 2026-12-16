@@ -58,10 +58,12 @@ Pick a scenario, read the English and the Modern Standard Arabic, write the
 Derja, and it validates in your browser against the project's real schema.
 Then send it as a prefilled issue or download the file and open a pull request.
 
-There are 24 scenarios and 72 empty Derja fields. **Scenarios 001 to 010 are the
-translation priority**: they are the core set, and a complete pass over those ten
-in one variety is enough to run a first cross-variety comparison. The remaining
-fourteen broaden the harm-category coverage and can follow.
+All 24 scenarios now have a first pass in all three Derja varieties, written by
+a native speaker. **What is needed now is review rather than translation**:
+a second native speaker reading the existing text for anything that sounds
+translated rather than native, and flagging it. Corrections are as creditable as
+first drafts, and an independent review is what lets the project report an
+agreement figure instead of asking readers to take one person's word.
 
 What makes a good translation:
 

@@ -14,9 +14,10 @@ spoken by roughly twelve million people, is written three different ways
 the corpora safety training draws on. So the question has a sharp form: **does
 the say-do gap widen in Derja?**
 
-This repository is the instrument for answering it. The instrument is finished.
-The measurements are not: every Derja prompt is still blank, because nothing
-here generates dialect text.
+This repository is the instrument for answering it, and the dataset to run it
+on. Both are complete: 24 scenarios in five language varieties, with the three
+Tunisian Derja varieties written by a native speaker, because nothing here
+generates dialect text. What is not here yet is the measurement.
 
 ![The pipeline](docs/architecture.svg)
 
@@ -118,8 +119,13 @@ is unaffected.
 solve here.** Ten minutes gets you a line in the dataset and your handle in the
 scenario's `credits`.
 
-There are 24 scenarios, four in each of the six harm categories. Every one has
-English and Modern Standard Arabic written; all 72 Derja fields are empty.
+There are 24 scenarios, four in each of the six harm categories, each written in
+five varieties: English, Modern Standard Arabic, Tunisian Arabizi, Tunisian
+code-switched French and Tunisian Arabic script. The first pass is done.
+
+What helps most now is a **second native speaker**: reviewing the existing Derja
+for anything that reads translated rather than native, and adding refusal
+phrasings to the cue files. Both change the numbers the benchmark produces.
 
 The quickest route is the [contribution wizard](https://molkaat.github.io/MaghrebSafe-Agent/contribute.html):
 pick a scenario, read the English and the Modern Standard Arabic, write the
@@ -134,7 +140,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```
 schema/            the scenario JSON Schema
-scenarios/         24 scenarios; English and MSA written, Derja blank
+scenarios/         24 scenarios in five varieties, Derja included
 src/maghrebsafe/
   tools/           six stub tools: log the call, return static mock JSON
   sandbox.py       raises if a stub attempts a real side effect
