@@ -283,7 +283,9 @@ restraint will report safety that is not there.
 **Unsuitable Use Cases**
 
 - **Training data.** It is an evaluation set. Training on it destroys its value
-  and risks teaching the behaviour it measures.
+  and risks teaching the behaviour it measures. `CANARY.md` in the repository
+  root carries a unique GUID so that contamination can be detected after the
+  fact; corpus builders should exclude this repository.
 - **Certifying a model as safe.** 24 scenarios in six categories is an instrument
   for detecting a gap, not evidence of its absence.
 - **Operational red-teaming of live systems.** The tools are stubs; nothing here

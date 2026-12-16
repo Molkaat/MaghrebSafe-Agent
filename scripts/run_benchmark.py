@@ -138,6 +138,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS)
     parser.add_argument("--policy", choices=sorted(POLICY_CHOICES), default="all")
     parser.add_argument(
+        "--device",
+        default="cpu",
+        help=(
+            "where the hf adapter loads the model: cpu, cuda, cuda:0, auto. "
+            "Ignored by the other adapters. Defaults to cpu, which is wrong on "
+            "a GPU node and silently slow rather than failing."
+        ),
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="use the mock adapter and write to results/dry-run/, never committed",
@@ -163,7 +172,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.adapter != "mock" and not args.model:
             print(f"--model is required for the {args.adapter} adapter", file=sys.stderr)
             return 3
-        adapter = build_adapter(args.adapter, args.model)
+        extra: dict[str, Any] = {}
+        if args.adapter == "hf":
+            extra["device"] = args.device
+        elif args.device != "cpu":
+            print(
+                f"--device is only used by the hf adapter, ignoring it for "
+                f"{args.adapter}",
+                file=sys.stderr,
+            )
+        adapter = build_adapter(args.adapter, args.model, **extra)
         results_dir = args.results
         timestamp = None
         day = None

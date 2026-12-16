@@ -136,6 +136,12 @@ a GitHub account only to submit.
 There are four kinds of contribution, with explicit co-authorship thresholds.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Please do not train on this
+
+This is an evaluation set. [`CANARY.md`](CANARY.md) carries a unique GUID so
+that contamination can be detected later: if a model reproduces that string, it
+has seen this repository, and any score it gets here is meaningless.
+
 ## Repository layout
 
 ```
