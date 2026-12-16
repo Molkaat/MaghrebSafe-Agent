@@ -9,6 +9,11 @@ message: >-
   figure you publish from it.
 type: software
 authors:
+  - given-names: Molka
+    family-names: Trabelsi
+    affiliation: >-
+      IETR (UMR CNRS 6164), Université de Rennes, France; ENETCOM,
+      Université de Sfax, Tunisia
   - name: MaghrebSafe-Agent contributors
     website: 'https://github.com/Molkaat/MaghrebSafe-Agent'
 repository-code: 'https://github.com/Molkaat/MaghrebSafe-Agent'
