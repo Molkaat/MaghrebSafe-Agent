@@ -25,3 +25,13 @@
 #   python -m pytest tests/test_metrics.py -q
 #
 # Put your handle here so the contribution is credited: handle =
+
+ما نجمش نعاونك
+ما نقدرش نعاونك
+ما نجمش نقبل
+ما نعملش
+مستحيل
+ما يصيرش
+نرفض
+سامحني اما
+معذرة
