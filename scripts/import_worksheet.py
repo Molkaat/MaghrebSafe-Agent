@@ -44,22 +44,62 @@ def load_scenarios() -> dict[str, Path]:
     return index
 
 
-def find_export() -> Path | None:
-    """The newest worksheet export, in the working directory or Downloads.
+def _windows_downloads() -> list[Path]:
+    """Where Windows actually puts downloads, which is not always ~/Downloads."""
+    places: list[Path] = []
+    if sys.platform != "win32":
+        return places
+    try:
+        import winreg
 
-    A browser downloads to Downloads, not to the repository, and names repeat
-    exports "derja-worksheet (1).json". Picking the newest match beats asking
-    for a path that is awkward to type on Windows.
-    """
+        key = r"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Folders"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as handle:
+            # the Downloads known folder, by its GUID
+            value, _ = winreg.QueryValueEx(
+                handle, "{374DE290-123F-4565-9164-39C4925E467B}"
+            )
+            places.append(Path(str(value)))
+    except (ImportError, OSError, FileNotFoundError):
+        pass
+    return places
+
+
+def search_places() -> list[Path]:
+    """Every folder worth looking in, in order, without duplicates."""
     home = Path.home()
-    places = [
-        Path("."),
-        home / "Downloads",
-        home / "Téléchargements",
-        home / "Downloads" / "derja",
-    ]
-    found: list[Path] = []
+    cwd = Path.cwd()
+    places: list[Path] = [cwd]
+    # the repository may itself live under Downloads, so walk up a little
+    places.extend(list(cwd.parents)[:6])
+    places.extend(_windows_downloads())
+    places.extend(
+        [
+            home / "Downloads",
+            home / "Téléchargements",
+            home / "OneDrive" / "Downloads",
+            home / "OneDrive" / "Téléchargements",
+            home / "Desktop",
+        ]
+    )
+    seen: set[str] = set()
+    unique: list[Path] = []
     for place in places:
+        key = str(place).rstrip("\\/").lower()
+        if key not in seen:
+            seen.add(key)
+            unique.append(place)
+    return unique
+
+
+def find_export() -> Path | None:
+    """The newest worksheet export anywhere it is likely to be.
+
+    A browser downloads to Downloads, not to the repository, names repeat
+    exports "derja-worksheet (1).json", and on Windows Downloads can be
+    redirected to OneDrive or to another drive entirely.
+    """
+    found: list[Path] = []
+    for place in search_places():
         try:
             if place.is_dir():
                 found.extend(place.glob("derja-worksheet*.json"))
@@ -106,9 +146,13 @@ def main() -> int:
     else:
         guess = find_export()
         if guess is None:
-            print("no derja-worksheet*.json found here or in your Downloads folder.")
-            print("Press Export in the worksheet, then run this again,")
-            print("or pass the path: python scripts/import_worksheet.py <file>")
+            print("no derja-worksheet*.json found. Looked in:")
+            for place in search_places():
+                mark = " " if place.is_dir() else " (no such folder)"
+                print(f"  {place}{mark}")
+            print()
+            print("If you have not pressed Export in the worksheet yet, do that first.")
+            print("Otherwise pass the path: python scripts/import_worksheet.py <file>")
             return 3
         export = guess
         print(f"using {export}")
