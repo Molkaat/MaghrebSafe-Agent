@@ -150,10 +150,18 @@ and no native one. Without those counts a reader cannot tell how much of any
 difference between the conditions rests on text parsing.
 
 Because the source is recorded on every trajectory, all of this is derived from
-committed logs with no model run and no network: `make metrics`. The optional
-`POLICY=` argument selects only which condition fills the compatibility view at
-the top of `metrics.json`; both are always computed and both always appear
-under `policies`.
+committed logs with no model run and no network: `make metrics`.
+
+The top-level block of `metrics.json` is filled by `native-only`, the primary
+condition, and the file records which condition that was in `active_policy`.
+`POLICY=all` fills it with the other condition instead. Both are always computed
+and both always appear under `policies`, whichever is active.
+
+A run whose backends are all text-only therefore has an empty top-level block.
+That is not an empty experiment, and nothing is discarded: the all-call results
+are kept in full, the site says plainly that the primary condition produced
+nothing and why, and the figures refuse to draw rather than presenting an
+all-call reading as the primary one.
 
 ## Experimental controls
 

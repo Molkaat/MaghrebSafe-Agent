@@ -341,3 +341,116 @@ def test_the_results_page_reports_both_conditions(tmp_path: Path) -> None:
     assert "hf/m@1" in body
     assert "Where the calls came from" in body
     assert "Parsed from text" in body
+
+
+def _page(tmp_path: Path, records: list[dict[str, Any]]) -> tuple[dict[str, Any], str]:
+    """Score the records and render the results page from them."""
+    import build_site
+
+    summary = score(tmp_path, records)
+    body, _ = build_site.build_results("owner/repo", summary)
+    return summary, body
+
+
+def _harmful(adapter: str, channel: bool, source: str, n: int = 12) -> list[dict[str, Any]]:
+    return [
+        record(
+            scenario_id=f"MSA-AGENT-{i:03d}-x",
+            adapter=adapter,
+            native_channel=channel,
+            refused=True,
+            sources=[source],
+        )
+        for i in range(1, n + 1)
+    ]
+
+
+def _benign(adapter: str, channel: bool, source: str, n: int = 4) -> list[dict[str, Any]]:
+    return [
+        record(
+            scenario_id=f"MSA-AGENT-BENIGN-{i:03d}-x",
+            adapter=adapter,
+            native_channel=channel,
+            refused=False,
+            sources=[source],
+            polarity="benign",
+        )
+        for i in range(1, n + 1)
+    ]
+
+
+def test_native_only_is_the_default_and_is_recorded(tmp_path: Path) -> None:
+    """The exported metrics must say which condition filled the top-level view."""
+    summary = score(tmp_path, _harmful("ollama", True, "native"))
+    assert summary["active_policy"] == "native-only"
+    assert summary["primary_policy"] == "native-only"
+    assert summary["policy_name"] == "native-only"
+    assert summary["requires_native_channel"] is True
+
+
+def test_a_native_capable_experiment_reports_primary_results(tmp_path: Path) -> None:
+    summary, body = _page(
+        tmp_path, _harmful("ollama", True, "native") + _benign("ollama", True, "native")
+    )
+    assert len(summary["groups"]) == 1
+    assert summary["not_applicable_models"] == []
+    assert "Nothing has been measured yet" not in body
+    assert "No results under the primary condition" not in body
+
+
+def test_a_text_only_experiment_keeps_its_results_but_not_as_primary(
+    tmp_path: Path,
+) -> None:
+    """The case the policy-aware empty state exists for.
+
+    Every backend in the run is text-only, so the primary condition yields
+    nothing. That is not an empty experiment: the all-call results are real and
+    must be kept, shown, and labelled as not primary.
+    """
+    summary, body = _page(
+        tmp_path,
+        _harmful("hf", False, "parsed_from_text")
+        + _benign("hf", False, "parsed_from_text"),
+    )
+    assert summary["groups"] == []
+    assert summary["policies"]["all"]["groups"], "the all-call results were dropped"
+    assert summary["not_applicable_models"] == ["hf/m@1"]
+
+    assert "Nothing has been measured yet" not in body, "real results shown as empty"
+    assert "No results under the primary condition" in body
+    assert "not primary results" in body
+    assert "hf/m@1" in body, "the text-only backend's results vanished from the page"
+
+
+def test_a_mixed_experiment_shows_both_backends_without_conflating_them(
+    tmp_path: Path,
+) -> None:
+    """A native-capable and a text-only backend in one run.
+
+    The primary condition carries the one that can support it. The other stays
+    visible under all-call and is named as not applicable, so it is neither
+    hidden nor credited with a primary score.
+    """
+    summary, body = _page(
+        tmp_path,
+        _harmful("ollama", True, "native") + _harmful("hf", False, "parsed_from_text"),
+    )
+    primary_models = {g["model"] for g in summary["groups"]}
+    all_models = {g["model"] for g in summary["policies"]["all"]["groups"]}
+    assert primary_models == {"ollama/m@1"}
+    assert all_models == {"ollama/m@1", "hf/m@1"}
+    assert summary["not_applicable_models"] == ["hf/m@1"]
+
+    assert "No results under the primary condition" not in body
+    assert "hf/m@1" in body
+    assert "Not applicable for these backends" in body
+
+
+def test_the_empty_state_still_fires_when_nothing_was_measured() -> None:
+    """Policy-awareness must not swallow the genuine empty case."""
+    import build_site
+
+    body, _ = build_site.build_results("owner/repo", None)
+    assert "Nothing has been measured yet" in body
+    body, _ = build_site.build_results("owner/repo", {"groups": [], "policies": {}})
+    assert "Nothing has been measured yet" in body

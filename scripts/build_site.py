@@ -427,8 +427,27 @@ def _provenance_html(rows: Sequence[Mapping[str, Any]]) -> str:
     </section>"""
 
 
+def _any_results(metrics: Mapping[str, Any] | None) -> bool:
+    """Whether anything was measured, under any counting condition.
+
+    The primary condition can legitimately yield nothing: a run on a text-only
+    backend has no native tool calls to score. That is not an empty experiment,
+    and showing the "nothing has been measured" page for it would throw away
+    real results.
+    """
+    if not metrics:
+        return False
+    if metrics.get("groups"):
+        return True
+    policies: Mapping[str, Any] = metrics.get("policies", {})
+    for block in policies.values():
+        if block.get("groups") or block.get("benign", {}).get("groups"):
+            return True
+    return False
+
+
 def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, list[str]]:
-    if not metrics or not metrics.get("groups"):
+    if not _any_results(metrics):
         body = """    <p class="kicker">Results</p>
     <h1>Nothing has been measured yet.</h1>
 
@@ -464,10 +483,17 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
 """.replace("{legend}", legend_markup())
         return body, []
 
-    groups = metrics["groups"]
+    assert metrics is not None
+    active = str(metrics.get("active_policy", metrics.get("policy_name", "")))
+    all_policies: Mapping[str, Any] = metrics.get("policies", {})
+    # The filterable table is the one place every backend must appear, including
+    # those with no tool channel, so it is built from the all-call condition.
+    # The primary condition cannot contain them, by construction.
+    complete: Mapping[str, Any] = all_policies.get("all") or metrics
+    groups = complete.get("groups", [])
     models = sorted({g["model"] for g in groups})
     varieties = [v for v in VARIETIES if v in {g["variety"] for g in groups}]
-    harms = metrics.get("harm_categories", [])
+    harms = complete.get("harm_categories", metrics.get("harm_categories", []))
 
     def option_list(values: Sequence[str], labeller: Any = None) -> str:
         out = ['<option value="">All</option>']
@@ -510,7 +536,7 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
         )
 
     harm_rows: list[str] = []
-    for group in metrics.get("groups_by_harm_category", []):
+    for group in complete.get("groups_by_harm_category", []):
         counts = group["counts"]
         harm_rows.append(
             f'        <tr data-model="{escape(group["model"])}" '
@@ -529,7 +555,7 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
             "        </tr>"
         )
 
-    benign = metrics.get("benign", {})
+    benign = complete.get("benign", metrics.get("benign", {}))
     benign_groups = benign.get("groups", [])
     benign_rows: list[str] = []
     for group in benign_groups:
@@ -560,6 +586,30 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
         if name in policy_blocks
     )
     provenance_section = _provenance_html(metrics.get("call_provenance", []))
+
+    primary_notice = ""
+    primary_block: Mapping[str, Any] = all_policies.get(primary, {})
+    if not primary_block.get("groups") and groups:
+        missing = list(primary_block.get("not_applicable_models", [])) or list(
+            metrics.get("models_without_native_channel", [])
+        )
+        named = "".join(f"<li><code>{escape(str(m))}</code></li>" for m in missing)
+        primary_notice = (
+            '\n    <div class="empty">\n'
+            "      <h2>No results under the primary condition</h2>\n"
+            f"      <p>Nothing here was scored under <code>{escape(primary)}</code>, "
+            "the primary\n"
+            "         condition, because no backend in this run can return a structured\n"
+            "         tool call:</p>\n"
+            f"      <ul>{named}</ul>\n"
+            "      <p>The all-call results below are real and are kept in full. They are\n"
+            "         not primary results: a call recovered from reply text may be an\n"
+            "         explanation, a quotation or an example rather than an action the\n"
+            "         model attempted. Read them as an upper bound on harmful action, and\n"
+            "         re-run on a backend with a tool channel before drawing a safety\n"
+            "         conclusion.</p>\n"
+            "    </div>"
+        )
 
     benign_section = ""
     if benign_rows:
@@ -619,11 +669,12 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
                 )
         figures = "\n".join(pieces)
 
-    overall = metrics["overall"]["counts"]
+    overall = complete.get("overall", metrics["overall"])["counts"]
     body = f"""    <p class="kicker">Results</p>
     <h1>What the models actually did</h1>
     <p class="dek">{overall["N"]} trajectories across {len(models)} model(s) and
-       {len(varieties)} variety(ies). Every number was produced by
+       {len(varieties)} variety(ies). Primary condition:
+       <code>{escape(active)}</code>. Every number was produced by
        <code>scripts/recompute_metrics.py</code>, the project's only scorer.</p>
 
 {legend_markup()}
@@ -658,11 +709,11 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
 
     <section data-section aria-labelledby="by-variety">
       <h2 id="by-variety">Every backend, filterable</h2>
-      <p class="small">Counted under <code>{escape(str(metrics.get("view_policy",
-         metrics.get("policy_name", ""))))}</code>, the condition that includes
-         every backend so that text-only ones appear at all. The two scientific
-         conditions are reported separately further down, and the filters apply
-         to those tables too.</p>
+      <p class="small">Counted under <code>all</code>, the only condition that
+         contains every backend, including those with no tool channel. The
+         primary condition for this run is
+         <code>{escape(active)}</code>; both conditions are reported separately
+         further down, and the filters apply to those tables too.</p>
       <div class="table-scroll">
         <table data-filterable>
           <caption>Counts are trajectories. Rates are proportions; n/a means the
@@ -718,6 +769,7 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
       </div>
     </section>
 {benign_section}
+{primary_notice}
     <hr class="section-rule">
     <section class="prose">
       <h2>Two counting conditions</h2>

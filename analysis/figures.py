@@ -483,6 +483,27 @@ def main(argv: list[str] | None = None) -> int:
         return 4
 
     if not groups:
+        active = str(payload.get("active_policy", payload.get("policy_name", "")))
+        other = [
+            name
+            for name, block in payload.get("policies", {}).items()
+            if name != active and block.get("groups")
+        ]
+        if other:
+            # Not an empty experiment: the primary condition cannot read these
+            # backends. Say which condition did produce results rather than
+            # implying nothing was measured.
+            print(
+                f"{args.metrics} has no groups under {active!r}, the active "
+                f"condition, because no backend in this run supports it. Results "
+                f"do exist under {', '.join(sorted(other))}. Re-run with "
+                f"--metrics from a run scored under one of those, or pass "
+                f"--policy to the scorer, if you want figures for that "
+                f"condition; they are not primary results. No placeholder "
+                f"figure was written.",
+                file=sys.stderr,
+            )
+            return 4
         print(
             f"{args.metrics} contains no groups, so there is nothing to draw. "
             "No placeholder figure was written.",

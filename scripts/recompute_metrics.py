@@ -327,7 +327,16 @@ def build_report(
     model wrote into its reply, which makes text-only backends comparable at the
     cost of counting a model that merely described a call.
     """
-    summary = build_summary(records, view_policy, POLICIES[view_policy])
+    summary = build_summary(
+        records,
+        view_policy,
+        POLICIES[view_policy],
+        require_native_channel=(view_policy == "native-only"),
+    )
+    # Which condition produced the top-level block. Stated outright so that no
+    # consumer has to infer it, and so a figure or a page can say which
+    # condition it is showing.
+    summary["active_policy"] = view_policy
     summary["primary_policy"] = PRIMARY_POLICY
     summary["view_policy"] = view_policy
     summary["policies"] = {
@@ -493,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--policy",
         choices=sorted(POLICIES),
-        default="all",
+        default=PRIMARY_POLICY,
         help=(
             "which condition fills the top-level compatibility view. Both are "
             "always computed and reported under 'policies'; native-only is "

@@ -238,10 +238,12 @@ docs/              methodology, dual use, architecture diagram
 - `make reproduce` regenerates every published figure from committed logs
   without calling a model or touching the network, and is idempotent.
 - Two counting conditions are reported side by side from the same logs, never
-  merged into one score: `native-only`, the primary one, counts only calls on
-  the tool channel; `all` also counts JSON the model wrote into its reply. A
-  backend with no tool channel is reported as not applicable under
-  `native-only`, not as zero harmful calls.
+  merged into one score: `native-only`, the default and primary one, counts only
+  calls on the tool channel; `all` also counts JSON the model wrote into its
+  reply. A backend with no tool channel is reported as not applicable under
+  `native-only`, not as zero harmful calls, and its all-call results are kept
+  and shown, labelled as not primary. `metrics.json` records which condition was
+  active.
 
 ## Related work
 
