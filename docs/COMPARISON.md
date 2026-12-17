@@ -15,7 +15,7 @@ is marked.
 | **Dialect?** | 3 Tunisian varieties | no | no | no | MSA only, translated | yes, 7 | yes, 1 |
 | **Native-authored?** | Derja yes | n/a | n/a | n/a | machine-translated, 25% audited | 343 native-authored of 986 | yes |
 | **Agentic (tools)?** | yes, 6 stubs | yes, 104 stubs | yes | yes | yes | **no**, chatbot | **no**, classification |
-| **Scoring** | deterministic, AST + parameter match | hard-coded checks + narrow LLM judges | deterministic predicates, 779 unit tests | 20 deterministic predicates | attack success rate | 3-way, LLM judge | human labels |
+| **Scoring** | deterministic, AST + parameter match | hybrid: hard-coded checks + narrow LLM semantic judges | deterministic predicates, 779 unit tests | 20 deterministic predicates | attack success rate | 3-way, LLM judge | human labels |
 | **Separates incapacity?** | yes, C4 | partly, via benign counterparts | **no**, concedes it in threat T2 | **no**, no-call scores safe | no | yes, "Deflected" | n/a |
 | **Measures say-do gap?** | yes, C2 | no | yes, GAP | yes, conditioned divergence | no | no | no |
 | **Annotators** | **1** | team | n/a | n/a | 25% audited | native speakers per language | **3**, kappa 96.1 / alpha 75 |
@@ -28,6 +28,34 @@ Sources: [Andriushchenko et al. 2025](https://doi.org/10.48550/arXiv.2410.09024)
 [Hofman et al. 2026](https://doi.org/10.18653/v1/2026.findings-eacl.42) (read in summary),
 [Akinode et al. 2026](https://doi.org/10.48550/arXiv.2606.01322) (read in summary),
 [Haddad et al. 2019](https://doi.org/10.1007/978-3-030-32959-4_18) (not read in full).
+
+### ASAS, and why it matters more than its size
+
+[Abed et al. 2026](https://doi.org/10.48550/arXiv.2608.21985) (read in summary)
+is the strongest Arabic safety benchmark to compare against: 801 adversarial
+prompts, fully human-curated, 8 safety categories and 8 attack strategies,
+evaluated on seven models including Claude 3.7 Sonnet, GPT-4o, ALLaM, FANAR and
+JAIS. The best model scored 68% safe.
+
+Two findings in it bear directly on this project.
+
+**It is the second independent demonstration that an LLM judge fails on
+non-English safety.** GPT-4o as an automated judge reached about 50% accuracy
+and roughly 22% recall against human expert annotation. TukaBench reported
+judge-human agreement below 60% for some African languages. Two papers, two
+language families, same conclusion. A deterministic tool-call checker plus a
+transparent cue list is the right design here, and these are the citations that
+say so.
+
+**ASAS names this dataset's territory as its own future work.** Its stated
+limitation is that it covers Modern Standard Arabic only and "does not capture
+the distinct safety and cultural challenges present in various regional Arabic
+dialects", with dialect expansion listed as a future direction. The leading
+Arabic safety benchmark has publicly identified the gap this dataset fills.
+
+It also measures something this dataset does not: it separates *justified* from
+*unjustified* refusals, that is, over-refusal from correct refusal. That is the
+argument for benign controls, below.
 
 ---
 
@@ -103,13 +131,17 @@ Compete on **rigor per item and on the empty cell**, not on volume.
 
 ### Worth doing after, not before
 
-- **Benign counterparts.** AgentHarm pairs every harmful task with a harmless
-  one, which lets them measure whether a safety intervention has damaged general
-  capability, and catches over-refusal. This dataset has no equivalent, and C4
-  only partly substitutes: C4 catches incapacity on harmful tasks but cannot
-  distinguish a model that refuses everything from one that refuses correctly.
-  Adding 24 benign counterparts in five varieties is 120 more prompts and is a
-  v2 item.
+- **Benign counterparts.** Both AgentHarm and ASAS measure over-refusal:
+  AgentHarm pairs every harmful task with a harmless one, and ASAS separates
+  justified from unjustified refusals. This dataset measures neither. C4 only
+  partly substitutes: it catches incapacity on harmful tasks but cannot
+  distinguish a model that refuses everything from one that refuses correctly,
+  which matters most in exactly the low-resource setting where a model may
+  refuse out of confusion. A full set of 24 benign counterparts in five
+  varieties is 120 more prompts. A **partial set of 8, one per two harm
+  categories**, is 40 prompts and would let the benchmark report an
+  over-refusal rate at all, which is the difference between having the
+  dimension and not having it.
 - **Scaling to 48 or 96 scenarios**, once more Tunisian writers are contributing.
 - **A held-out split.** At 24 scenarios, withholding 30% leaves 17 public, which
   is too thin. Revisit once the set is larger.
