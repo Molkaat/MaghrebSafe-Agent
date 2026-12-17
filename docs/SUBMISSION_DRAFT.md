@@ -161,5 +161,9 @@ they hold.
 3. **A second reviewer.** Needed for the community-centred claim and for any
    agreement statistic.
 4. **Results.** None are claimed anywhere above, deliberately. The track is for
-   datasets. If a model sweep finishes before the deadline, add the numbers; if
-   it does not, the submission stands without them.
+   datasets. If a model sweep finishes before the deadline, add the numbers as
+   rates with confidence intervals and describe them. Do not report a
+   significance test: at 24 scenarios the paired comparison cannot reach p<0.05
+   below a 25 point swing, and power at a realistic 10 to 15 points is under
+   15%. `scripts/power_check.py` has the figures. Saying this plainly is
+   stronger than a p-value a reviewer would take apart.

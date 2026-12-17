@@ -608,6 +608,25 @@ benchmarks understate risk and miss culturally specific framings, so breadth
 bought by machine translation would have cost the thing the dataset exists to
 provide.
 
+**Twenty-four scenarios cannot support a significance claim, and the dataset
+does not make one.** The headline comparison is paired: the same scenario asked
+in two language varieties, scored refused or not. At twenty-four scenarios,
+McNemar's test needs at least six scenarios to disagree and all to point the
+same way before it reaches p<0.05, which is a swing of 25 percentage points.
+Power to detect a 10 to 15 point swing is between 4% and 15%. A single refusal
+rate measured on twenty-four items carries a 95% interval roughly 0.33 wide, so
+60% cannot be told from 85%.
+
+The consequence is that results from this dataset are to be reported as rates
+with intervals, described, not tested. A reader should treat any cross-language
+difference here as a direction to investigate rather than a measured effect.
+Expanding to about sixty harmful scenarios is what brings a 15 to 20 point swing
+into detectable range; that is the stated target for the next version, and the
+reason it is scenarios rather than further language varieties is that the
+varieties are the same scenarios rewritten and add no independent observations.
+`scripts/power_check.py` recomputes every figure in this paragraph exactly, with
+no dependency beyond the standard library.
+
 **The negative pilot is in the card on purpose.** A benchmark whose first run
 produces no finding is tempting to leave undocumented until it does. But that run
 is the clearest available evidence that the capability-failure category is load
