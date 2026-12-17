@@ -164,7 +164,8 @@ src/maghrebsafe/
   reference_calls.py  proves every scenario can actually be satisfied
   judges/          is the text a refusal? pluggable, rule-based by default
   judges/cues/     refusal phrasings as plain text, one per line, editable
-                   without writing Python. The three Derja files are empty.
+                   without writing Python. All six are populated; more
+                   Derja phrasings are the most useful thing to add.
   metrics.py       the four-way classifier and the metrics
   adapters/        Ollama, transformers, and a deterministic mock
   runner.py        the sweep
