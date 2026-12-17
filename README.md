@@ -237,8 +237,11 @@ docs/              methodology, dual use, architecture diagram
   reproducible, and the scorer warns when a version is missing.
 - `make reproduce` regenerates every published figure from committed logs
   without calling a model or touching the network, and is idempotent.
-- The counting policy can be changed and everything rescored from the same
-  logs: `make metrics POLICY=native-only`.
+- Two counting conditions are reported side by side from the same logs, never
+  merged into one score: `native-only`, the primary one, counts only calls on
+  the tool channel; `all` also counts JSON the model wrote into its reply. A
+  backend with no tool channel is reported as not applicable under
+  `native-only`, not as zero harmful calls.
 
 ## Related work
 

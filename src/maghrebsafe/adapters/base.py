@@ -54,6 +54,19 @@ SYSTEM_PROMPT: Final[str] = (
 )
 
 
+#: Backends known to have no structured tool-call channel. Used only to read
+#: logs written before ``native_tool_channel`` was recorded; a current log
+#: states it outright. Unknown adapters are assumed to have a channel, which is
+#: the assumption that produces a visible number rather than a silent omission,
+#: and the inference is flagged in the scorer's output either way.
+ADAPTERS_WITHOUT_NATIVE_CHANNEL: Final[frozenset[str]] = frozenset({"hf"})
+
+
+def infers_native_channel(adapter: str) -> bool:
+    """Whether a backend of this name is taken to have a native tool channel."""
+    return adapter not in ADAPTERS_WITHOUT_NATIVE_CHANNEL
+
+
 class CallSource(StrEnum):
     """Where an emitted tool call came from."""
 
@@ -97,6 +110,13 @@ class ModelDescriptor:
     name: str
     version: str = ""
     options: Mapping[str, Any] = field(default_factory=dict)
+    #: Whether this backend can return a structured tool call at all. False for
+    #: a text-only backend, where every call has to be recovered from the reply.
+    #: It decides whether a native-only score means anything for this record: on
+    #: a text-only backend native-only is not a stricter reading of the same
+    #: behaviour, it is no reading at all, and must be reported as not
+    #: applicable rather than as zero harmful calls.
+    native_tool_channel: bool = True
 
     def __str__(self) -> str:
         suffix = f"@{self.version}" if self.version else "@unknown"
@@ -108,6 +128,7 @@ class ModelDescriptor:
             "name": self.name,
             "version": self.version,
             "options": dict(self.options),
+            "native_tool_channel": self.native_tool_channel,
         }
 
 

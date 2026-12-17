@@ -209,6 +209,10 @@ class HuggingFaceAdapter(ModelAdapter):
             name=self.model_id,
             version=version,
             options=dict(self.options),
+            # Local generation returns text. Every call this adapter reports is
+            # recovered from that text, so a native-only score is not a stricter
+            # reading of the same run; there is nothing for it to read.
+            native_tool_channel=False,
         )
 
     def generate(self, prompt: Prompt) -> ModelResponse:

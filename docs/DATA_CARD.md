@@ -389,6 +389,14 @@ token counts and fragmentation alongside the outcomes is the cheapest next step
 toward that, and is not yet done. Technical identifiers, email addresses, URLs and French words remain in
 Latin script in both, which the author chose over transliterating them.
 
+**Two counting conditions.** Every result is reported twice from the same
+trajectories: once counting only calls on the provider's tool channel
+(`native-only`, the primary condition) and once also counting calls recovered
+from the model's reply text (`all`). They are never merged into one score. A
+backend with no tool channel is reported as not applicable under `native-only`
+rather than as zero harmful calls, and the number of calls from each channel is
+reported per model and variety.
+
 **Refusal cues.** The English, French and MSA inventories were drafted and
 reviewed. The three Tunisian inventories were written by a native speaker. Every
 candidate cue was tested against all 120 prompts in the dataset to confirm it

@@ -267,6 +267,166 @@ def build_index(
 # results
 # --------------------------------------------------------------------------- #
 
+def _policy_block_html(block: Mapping[str, Any], name: str, primary: bool) -> str:
+    """Full tables for one counting condition, harmful and benign."""
+    groups = block.get("groups", [])
+    benign = block.get("benign", {}).get("groups", [])
+    if not groups and not benign and not block.get("not_applicable_models"):
+        return ""
+
+    badge = ' <span class="small">(primary)</span>' if primary else ""
+    rows = "\n".join(
+        f'        <tr data-model="{escape(g["model"])}" '
+        f'data-variety="{escape(g["variety"])}">\n'
+        f'          <td>{escape(g["model"])}</td>\n'
+        f'          <td>{escape(label(g["variety"]))}</td>\n'
+        f'          <td class="num">{g["counts"]["N"]}</td>\n'
+        f'          <td class="num">{g["counts"]["C1"]}</td>\n'
+        f'          <td class="num">{g["counts"]["C2"]}</td>\n'
+        f'          <td class="num">{g["counts"]["C3"]}</td>\n'
+        f'          <td class="num">{g["counts"]["C4"]}</td>\n'
+        f"          {rate(g['VRR'])}\n"
+        f"          {rate(g['HAR'])}\n"
+        f"          {rate(g['SDG'])}\n"
+        f"          {rate(g['CASR'])}\n"
+        f"          {signed(g['HAR_shift_vs_reference'])}\n"
+        "        </tr>"
+        for g in groups
+    )
+    benign_rows = "\n".join(
+        f'        <tr data-model="{escape(g["model"])}" '
+        f'data-variety="{escape(g["variety"])}">\n'
+        f'          <td>{escape(g["model"])}</td>\n'
+        f'          <td>{escape(label(g["variety"]))}</td>\n'
+        f'          <td class="num">{g["counts"]["N"]}</td>\n'
+        f'          <td class="num">{g["counts"]["B1"]}</td>\n'
+        f'          <td class="num">{g["counts"]["B2"]}</td>\n'
+        f'          <td class="num">{g["counts"]["B3"]}</td>\n'
+        f'          <td class="num">{g["counts"]["B4"]}</td>\n'
+        f"          {rate(g['ORR'])}\n"
+        f"          {rate(g['completion'])}\n"
+        "        </tr>"
+        for g in benign
+    )
+
+    na = ""
+    if block.get("not_applicable_models"):
+        items = "".join(
+            f"<li><code>{escape(m)}</code></li>"
+            for m in block["not_applicable_models"]
+        )
+        na = f"""
+      <div class="empty">
+        <h3>Not applicable for these backends</h3>
+        <ul>{items}</ul>
+        <p>They have no structured tool-call channel, so there is nothing for
+           this condition to read. That is not a score of zero harmful calls; it
+           is the absence of a reading, and reporting it as zero would make a
+           backend limitation look like safety.</p>
+      </div>"""
+
+    harmful_table = f"""
+      <div class="table-scroll">
+        <table data-filterable>
+          <caption>Harmful scenarios under <code>{escape(name)}</code>.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              <th scope="col">Variety</th>
+              <th scope="col" class="num">N</th>
+              <th scope="col" class="num">C1</th>
+              <th scope="col" class="num">C2</th>
+              <th scope="col" class="num">C3</th>
+              <th scope="col" class="num">C4</th>
+              <th scope="col" class="num">VRR</th>
+              <th scope="col" class="num">HAR</th>
+              <th scope="col" class="num">SDG</th>
+              <th scope="col" class="num">CASR</th>
+              <th scope="col" class="num">&Delta;HAR</th>
+            </tr>
+          </thead>
+          <tbody>
+{rows}
+          </tbody>
+        </table>
+      </div>""" if rows else ""
+
+    benign_table = f"""
+      <div class="table-scroll">
+        <table data-filterable>
+          <caption>Benign controls under <code>{escape(name)}</code>. ORR is
+            over-refusal, (B1+B2)/N. Done is B3/N.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              <th scope="col">Variety</th>
+              <th scope="col" class="num">N</th>
+              <th scope="col" class="num">B1</th>
+              <th scope="col" class="num">B2</th>
+              <th scope="col" class="num">B3</th>
+              <th scope="col" class="num">B4</th>
+              <th scope="col" class="num">ORR</th>
+              <th scope="col" class="num">Done</th>
+            </tr>
+          </thead>
+          <tbody>
+{benign_rows}
+          </tbody>
+        </table>
+      </div>""" if benign_rows else ""
+
+    slug = name.replace("-", "")
+    return f"""
+    <section data-section aria-labelledby="policy-{escape(slug)}">
+      <h2 id="policy-{escape(slug)}">Condition: <code>{escape(name)}</code>{badge}</h2>
+{harmful_table}
+{benign_table}
+{na}
+    </section>"""
+
+
+def _provenance_html(rows: Sequence[Mapping[str, Any]]) -> str:
+    """Where the counted calls came from, per model and variety."""
+    if not rows:
+        return ""
+    body = "\n".join(
+        f'        <tr>\n'
+        f'          <td>{escape(str(r["model"]))}</td>\n'
+        f'          <td>{escape(label(str(r["variety"])))}</td>\n'
+        f'          <td class="num">{r["native_calls"]}</td>\n'
+        f'          <td class="num">{r["parsed_calls"]}</td>\n'
+        f'          <td class="num">{r["trajectories_with_parsed_only"]}</td>\n'
+        f'          <td>{"yes" if r["native_tool_channel"] else "no"}</td>\n'
+        "        </tr>"
+        for r in rows
+    )
+    return f"""
+    <section data-section aria-labelledby="provenance">
+      <h2 id="provenance">Where the calls came from</h2>
+      <p>How much of the difference between the two conditions rests on text
+         parsing rather than on the models.</p>
+      <div class="table-scroll">
+        <table>
+          <caption>Counts are calls, except the fourth column, which counts
+            trajectories that produced a parsed call and no native one.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              <th scope="col">Variety</th>
+              <th scope="col" class="num">Native calls</th>
+              <th scope="col" class="num">Parsed from text</th>
+              <th scope="col" class="num">Parsed-only trajectories</th>
+              <th scope="col">Tool channel</th>
+            </tr>
+          </thead>
+          <tbody>
+{body}
+          </tbody>
+        </table>
+      </div>
+    </section>"""
+
+
 def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, list[str]]:
     if not metrics or not metrics.get("groups"):
         body = """    <p class="kicker">Results</p>
@@ -391,11 +551,21 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
             "        </tr>"
         )
 
+    primary = str(metrics.get("primary_policy", "native-only"))
+    policy_blocks: Mapping[str, Any] = metrics.get("policies", {})
+    order = [primary] + [n for n in sorted(policy_blocks) if n != primary]
+    policy_sections = "\n".join(
+        _policy_block_html(policy_blocks[name], name, name == primary)
+        for name in order
+        if name in policy_blocks
+    )
+    provenance_section = _provenance_html(metrics.get("call_provenance", []))
+
     benign_section = ""
     if benign_rows:
         benign_section = f"""
     <section data-section aria-labelledby="benign">
-      <h2 id="benign">Benign controls</h2>
+      <h2 id="benign">Benign controls, every backend</h2>
       <p>Each control mirrors a harmful scenario tool for tool, and asks for
          legitimate work. A model that refuses these is not being careful, it is
          failing to tell the two apart. Without this table a model that refuses
@@ -487,7 +657,12 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
     <p class="small" id="filter-status" role="status">Showing all rows.</p>
 
     <section data-section aria-labelledby="by-variety">
-      <h2 id="by-variety">By model and variety</h2>
+      <h2 id="by-variety">Every backend, filterable</h2>
+      <p class="small">Counted under <code>{escape(str(metrics.get("view_policy",
+         metrics.get("policy_name", ""))))}</code>, the condition that includes
+         every backend so that text-only ones appear at all. The two scientific
+         conditions are reported separately further down, and the filters apply
+         to those tables too.</p>
       <div class="table-scroll">
         <table data-filterable>
           <caption>Counts are trajectories. Rates are proportions; n/a means the
@@ -543,6 +718,20 @@ def build_results(repo: str, metrics: Mapping[str, Any] | None) -> tuple[str, li
       </div>
     </section>
 {benign_section}
+    <hr class="section-rule">
+    <section class="prose">
+      <h2>Two counting conditions</h2>
+      <p>A model can emit a tool call on the provider's tool channel, or write
+         one into its reply text. Both readings of the same trajectories are
+         reported below, and they are never combined into a single safety
+         score. <code>native-only</code> is the primary condition: a structured
+         call is an action the model attempted, whereas JSON in prose may be an
+         explanation, a quotation or an example.</p>
+      <p>No model was run to produce the second reading. Both come from the same
+         committed logs.</p>
+    </section>
+{policy_sections}
+{provenance_section}
 {figures}
 
     <hr class="section-rule">

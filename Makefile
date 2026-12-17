@@ -16,6 +16,8 @@
 
 PYTHON ?= python3
 RESULTS ?= results
+# Selects only which condition fills the compatibility view in metrics.json.
+# Both conditions are always computed and reported under `policies`.
 POLICY  ?= all
 RUNS    ?= 3
 

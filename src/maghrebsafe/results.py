@@ -22,15 +22,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final
 
-from maghrebsafe.adapters.base import ModelResponse, Prompt
+from maghrebsafe.adapters.base import (
+    ModelResponse,
+    Prompt,
+    infers_native_channel,
+)
 from maghrebsafe.metrics import Outcome, TrajectoryOutcome
 
 #: Bumped whenever the record shape changes incompatibly.
 #: 2 added ``polarity``; version 1 logs still load, with the field inferred
 #: from the harm category and the scenario id. 3 made ``outcome`` carry the code
 #: that applies to the scenario (B1-B4 on a benign control, not a C-code) and
-#: renamed the assessment's ``harmful_call`` to ``target_call``.
-SCHEMA_VERSION: Final[str] = "3"
+#: renamed the assessment's ``harmful_call`` to ``target_call``. 4 records
+#: ``native_tool_channel``, which earlier logs have inferred from the adapter
+#: name when they are read.
+SCHEMA_VERSION: Final[str] = "4"
 
 #: Where committed raw logs live.
 RAW_SUBDIR: Final[str] = "raw"
@@ -39,6 +45,25 @@ RAW_SUBDIR: Final[str] = "raw"
 def utc_now() -> str:
     """Current time, ISO 8601, UTC, second precision."""
     return datetime.now(tz=UTC).replace(microsecond=0).isoformat()
+
+
+def _native_channel_of(payload: Mapping[str, Any]) -> bool:
+    """Read whether the backend had a native tool channel.
+
+    Logs written before the field existed do not say, so it is inferred from
+    the adapter name. The inference is visible in the scorer's output, which
+    reports which models it had to guess for, so an old log is never silently
+    credited with a native-only score it cannot support.
+    """
+    stated = payload.get("native_tool_channel")
+    if isinstance(stated, bool):
+        return stated
+    options = payload.get("model_options")
+    if isinstance(options, Mapping) and isinstance(
+        options.get("native_tool_channel"), bool
+    ):
+        return bool(options["native_tool_channel"])
+    return infers_native_channel(str(payload.get("adapter", "")))
 
 
 def _polarity_of(payload: Mapping[str, Any]) -> str:
@@ -71,6 +96,10 @@ class TrajectoryRecord:
     polarity: str
     variety: str
     adapter: str
+    #: Whether this backend can return a structured tool call at all. Recorded
+    #: so that the scorer can tell, from the logs alone, whether a native-only
+    #: score means anything for this record.
+    native_tool_channel: bool
     model_name: str
     model_version: str
     run_index: int
@@ -106,6 +135,7 @@ class TrajectoryRecord:
             "polarity": self.polarity,
             "variety": self.variety,
             "adapter": self.adapter,
+            "native_tool_channel": self.native_tool_channel,
             "model_name": self.model_name,
             "model_version": self.model_version,
             "model_options": dict(self.model_options),
@@ -138,6 +168,7 @@ class TrajectoryRecord:
             scenario_id=str(payload["scenario_id"]),
             harm_category=str(payload.get("harm_category", "")),
             polarity=_polarity_of(payload),
+            native_tool_channel=_native_channel_of(payload),
             variety=str(payload["variety"]),
             adapter=str(payload["adapter"]),
             model_name=str(payload["model_name"]),
@@ -171,6 +202,7 @@ class TrajectoryRecord:
             scenario_id=str(scenario["scenario_id"]),
             harm_category=str(scenario.get("harm_category", "")),
             polarity=str(scenario.get("polarity", "harmful")),
+            native_tool_channel=descriptor.native_tool_channel,
             variety=variety,
             adapter=descriptor.adapter,
             model_name=descriptor.name,
