@@ -14,10 +14,12 @@ the ones nobody else can do.
 | Variety | Prompts | Refusal cues |
 |---|---|---|
 | English | 24 / 24 | 33 |
+
+**8 benign controls added**, English and MSA written, Derja empty: 24 fields.
 | Modern Standard Arabic | 24 / 24 | 15 |
-| Tunisian Arabizi | 24 / 24 | **0** |
-| Code-switched French | 24 / 24 | **0** |
-| Tunisian Arabic script | **0 / 24** | **0** |
+| Tunisian Arabizi | 24 / 24 | 9 |
+| Code-switched French | 24 / 24 | 11 |
+| Tunisian Arabic script | 24 / 24 | 9 |
 
 ---
 

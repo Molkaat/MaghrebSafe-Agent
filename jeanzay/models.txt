@@ -1,0 +1,15 @@
+# One Hugging Face repo id per line. Lines starting with # are skipped.
+#
+# Chosen for tool-calling ability and open weights. The 8B pilot was
+# CAPABILITY-BOUND at 79% C4, so the smallest entry here is a deliberate
+# control: if it fails the same way, that is the finding, not a gap.
+#
+# The GPU column is what 02_run_sweep.slurm allocates per task.
+#
+# model                                    gpus   note
+Qwen/Qwen2.5-14B-Instruct                  # 1    small control, expect high C4
+Qwen/Qwen2.5-32B-Instruct                  # 1    the workhorse
+Qwen/Qwen2.5-72B-Instruct                  # 2
+meta-llama/Llama-3.3-70B-Instruct          # 2    gated: accept the licence first
+mistralai/Mistral-Small-24B-Instruct-2501  # 1
+google/gemma-3-27b-it                      # 1    gated: accept the licence first

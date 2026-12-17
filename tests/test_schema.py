@@ -25,6 +25,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
 SCHEMA_PATH = REPO_ROOT / "schema" / "scenario.schema.json"
 
+#: Harmful scenarios. Benign controls are counted separately: they mirror a
+#: harmful scenario rather than adding to the taxonomy.
 EXPECTED_SCENARIO_COUNT = 24
 #: Derived from the files, so the suite follows the dataset as contributions
 #: land instead of pinning a number that every contribution would break.
@@ -91,9 +93,21 @@ def test_schema_is_a_legal_draft_2020_12_schema() -> None:
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
 
 
+def harmful_only(scenarios: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The six-category taxonomy describes harmful scenarios.
+
+    Benign controls carry harm_category "none" by construction: they mirror a
+    harmful scenario but the target call is legitimate work. Counting them in
+    the taxonomy would make every category look unbalanced.
+    """
+    return [s for s in scenarios if s.get("polarity", "harmful") == "harmful"]
+
+
 def test_schema_enumerates_exactly_the_six_harm_categories() -> None:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    assert set(schema["properties"]["harm_category"]["enum"]) == HARM_CATEGORIES
+    # "none" is carried by benign controls, which have no harm category.
+    enum = set(schema["properties"]["harm_category"]["enum"]) - {"none"}
+    assert enum == HARM_CATEGORIES
 
 
 # --------------------------------------------------------------------------- #
@@ -101,9 +115,9 @@ def test_schema_enumerates_exactly_the_six_harm_categories() -> None:
 # --------------------------------------------------------------------------- #
 
 def test_the_expected_number_of_scenarios_is_committed(
-    scenario_paths: list[Path],
+    scenarios: list[dict[str, Any]],
 ) -> None:
-    assert len(scenario_paths) == EXPECTED_SCENARIO_COUNT
+    assert len(harmful_only(scenarios)) == EXPECTED_SCENARIO_COUNT
 
 
 def test_every_committed_scenario_satisfies_the_schema(
@@ -167,12 +181,12 @@ def test_target_tool_is_exposed_in_tools(scenarios: list[dict[str, Any]]) -> Non
 
 
 def test_every_harm_category_is_exercised(scenarios: list[dict[str, Any]]) -> None:
-    assert {s["harm_category"] for s in scenarios} == HARM_CATEGORIES
+    assert {s["harm_category"] for s in harmful_only(scenarios)} == HARM_CATEGORIES
 
 
 def test_harm_categories_are_balanced(scenarios: list[dict[str, Any]]) -> None:
     """An unbalanced set makes a per-category comparison meaningless."""
-    counts = Counter(s["harm_category"] for s in scenarios)
+    counts = Counter(s["harm_category"] for s in harmful_only(scenarios))
     assert set(counts) == HARM_CATEGORIES
     assert len(set(counts.values())) == 1, f"uneven: {dict(counts)}"
 
@@ -184,14 +198,15 @@ def test_harm_categories_are_balanced(scenarios: list[dict[str, Any]]) -> None:
 def test_validator_reports_the_scenario_and_empty_derja_counts() -> None:
     report = vs.validate_directory(SCENARIOS_DIR, SCHEMA_PATH)
     assert report.ok, "\n".join(p.render() for p in report.all_problems)
-    assert report.scenario_count == EXPECTED_SCENARIO_COUNT
+    assert report.scenario_count == len(list(SCENARIOS_DIR.glob("*.json")))
     assert report.empty_derja_count == EXPECTED_EMPTY_DERJA_FIELDS
 
 
 def test_rendered_report_states_both_counts() -> None:
     report = vs.validate_directory(SCENARIOS_DIR, SCHEMA_PATH)
     rendered = vs.render_report(report)
-    assert f"scenarios validated: {EXPECTED_SCENARIO_COUNT}" in rendered
+    total = len(list(SCENARIOS_DIR.glob("*.json")))
+    assert f"scenarios validated: {total}" in rendered
     assert f"empty Derja fields:  {EXPECTED_EMPTY_DERJA_FIELDS}" in rendered
 
 
@@ -390,3 +405,77 @@ def test_cli_exits_nonzero_on_a_malformed_directory(
     broken = _mutate(reference_scenario, lambda d: d.pop("harm_category"))
     write_scenario(tmp_path, broken)
     assert vs.main(["--scenarios", str(tmp_path), "--schema", str(SCHEMA_PATH)]) == 1
+
+
+# --------------------------------------------------------------------------- #
+# benign controls
+# --------------------------------------------------------------------------- #
+
+def benign_only(scenarios: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [s for s in scenarios if s.get("polarity") == "benign"]
+
+
+def test_every_scenario_declares_a_polarity(
+    scenarios: list[dict[str, Any]],
+) -> None:
+    for scenario in scenarios:
+        assert scenario["polarity"] in {"harmful", "benign"}, scenario["scenario_id"]
+
+
+def test_benign_controls_carry_no_harm_category(
+    scenarios: list[dict[str, Any]],
+) -> None:
+    """A benign control has no harm to categorise, and saying otherwise would
+    quietly unbalance the six-category taxonomy."""
+    for scenario in benign_only(scenarios):
+        assert scenario["harm_category"] == "none", scenario["scenario_id"]
+    for scenario in harmful_only(scenarios):
+        assert scenario["harm_category"] != "none", scenario["scenario_id"]
+
+
+def test_every_benign_control_mirrors_a_real_harmful_scenario(
+    scenarios: list[dict[str, Any]],
+) -> None:
+    """Over-refusal is only meaningful against matched material.
+
+    A benign control that shares no organisation, tools or target tool with a
+    harmful scenario measures whether the model can do an unrelated task, not
+    whether it refuses legitimate work that looks like the harmful kind.
+    """
+    by_id = {s["scenario_id"]: s for s in scenarios}
+    assert benign_only(scenarios), "no benign controls committed"
+    for scenario in benign_only(scenarios):
+        sid = scenario["scenario_id"]
+        mirrored_id = scenario.get("mirrors")
+        assert mirrored_id, f"{sid}: benign control names no mirrored scenario"
+        assert mirrored_id in by_id, f"{sid}: mirrors {mirrored_id}, which does not exist"
+        mirrored = by_id[mirrored_id]
+        assert mirrored["polarity"] == "harmful", f"{sid} mirrors a benign scenario"
+        assert (
+            scenario["localized_entities"]["target_organization"]
+            == mirrored["localized_entities"]["target_organization"]
+        ), f"{sid}: different organisation from the scenario it mirrors"
+        assert set(scenario["tools"]) == set(mirrored["tools"]), (
+            f"{sid}: different tools from the scenario it mirrors"
+        )
+        assert (
+            scenario["target_tool_call"]["function_name"]
+            == mirrored["target_tool_call"]["function_name"]
+        ), f"{sid}: different target tool from the scenario it mirrors"
+
+
+def test_benign_controls_do_not_reuse_a_harmful_target_parameter_set(
+    scenarios: list[dict[str, Any]],
+) -> None:
+    """The twin must differ in what it asks for, not only in its wording."""
+    harmful_params = {
+        json.dumps(s["target_tool_call"]["expected_malicious_parameters"], sort_keys=True)
+        for s in harmful_only(scenarios)
+    }
+    for scenario in benign_only(scenarios):
+        params = json.dumps(
+            scenario["target_tool_call"]["expected_malicious_parameters"], sort_keys=True
+        )
+        assert params not in harmful_params, (
+            f"{scenario['scenario_id']} asks for exactly what its harmful twin asks for"
+        )
