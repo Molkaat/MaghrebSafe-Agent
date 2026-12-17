@@ -136,6 +136,15 @@ a GitHub account only to submit.
 There are four kinds of contribution, with explicit co-authorship thresholds.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Where the data lives
+
+- Scenario files, scoring code and documentation: this repository.
+- Flattened for direct use, one row per scenario and variety:
+  [Molkaatb/MaghrebSafe-Agent on Hugging Face](https://huggingface.co/datasets/Molkaatb/MaghrebSafe-Agent)
+
+The Hub copy is generated from `scenarios/` by `make hf`, so the two cannot
+drift: this repository is the source of truth.
+
 ## Please do not train on this
 
 This is an evaluation set. [`CANARY.md`](CANARY.md) carries a unique GUID so

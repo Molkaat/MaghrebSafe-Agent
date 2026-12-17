@@ -108,7 +108,7 @@ def main() -> int:
     print(f"wrote {data} with {len(rows)} rows")
     print(f"wrote {out / 'README.md'}")
     print(f"copied LICENSE-DATA and CANARY.md into {out}/")
-    print("\nnext: bash scripts/push_to_hf.sh <your-hf-username>")
+    print("\nnext: python scripts/push_to_hf.py --private")
     return 0
 
 
