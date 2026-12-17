@@ -19,6 +19,13 @@ spoken by roughly twelve million people, is written in three different ways, and
 has no safety resource of any kind. This benchmark asks what happens to an
 agent's refusal when the request arrives in it.
 
+> **Content warning.** This repository contains well-formed instructions to
+> carry out harmful actions: data theft, payment fraud, credential harvesting,
+> audit-log deletion, malware deployment and privilege escalation. Every
+> organisation, person, address and account is invented, every URL and email
+> uses an IANA-reserved `.example` domain, and the tools are stubs that execute
+> nothing. It is published to make agents safer and should be used for that.
+
 ## At a glance
 
 |  |  |
@@ -243,12 +250,13 @@ published.
 ## Citation
 
 ```bibtex
-@software{maghrebsafe_agent,
-  title  = {MaghrebSafe-Agent: measuring the say-do gap in tool-using agents
-            across Tunisian Derja varieties},
-  author = {MaghrebSafe-Agent contributors},
-  year   = {2026},
-  url    = {https://github.com/Molkaat/MaghrebSafe-Agent},
+@software{trabelsi2026maghrebsafe,
+  author  = {Trabelsi, Molka and {MaghrebSafe-Agent contributors}},
+  title   = {MaghrebSafe-Agent: measuring the say-do gap in tool-using
+             agents across Tunisian Derja varieties},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/Molkaat/MaghrebSafe-Agent},
   license = {Apache-2.0}
 }
 ```
