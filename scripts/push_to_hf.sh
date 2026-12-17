@@ -5,21 +5,19 @@
 #   hf auth login
 # and this script never sees or stores it.
 #
-#   bash scripts/push_to_hf.sh <your-hf-username>
-#   bash scripts/push_to_hf.sh <your-hf-username> --private
+#   bash scripts/push_to_hf.sh                      # uses the account you logged in as
+#   bash scripts/push_to_hf.sh --private
+#   bash scripts/push_to_hf.sh <other-namespace>    # e.g. an org you belong to
 set -euo pipefail
 
-USER="${1:-}"
-if [ -z "$USER" ]; then
-  echo "usage: bash scripts/push_to_hf.sh <your-hf-username> [--private]" >&2
-  exit 2
-fi
-shift || true
-
-REPO="$USER/MaghrebSafe-Agent"
 VISIBILITY=""
+NAMESPACE=""
 for arg in "$@"; do
-  [ "$arg" = "--private" ] && VISIBILITY="--private"
+  case "$arg" in
+    --private) VISIBILITY="--private" ;;
+    --*) echo "unknown option: $arg" >&2; exit 2 ;;
+    *) NAMESPACE="$arg" ;;
+  esac
 done
 
 if ! command -v hf >/dev/null 2>&1; then
@@ -32,6 +30,22 @@ if ! hf auth whoami >/dev/null 2>&1; then
   echo "not logged in. Run:  hf auth login" >&2
   exit 3
 fi
+
+# Default to whoever is logged in, rather than asking for a username that is
+# easy to get subtly wrong.
+if [ -z "$NAMESPACE" ]; then
+  NAMESPACE="$(hf auth whoami | head -1 | tr -d '[:space:]')"
+  if [ -z "$NAMESPACE" ]; then
+    echo "could not read your username from 'hf auth whoami'" >&2
+    echo "pass it explicitly: bash scripts/push_to_hf.sh <your-hf-username>" >&2
+    exit 3
+  fi
+fi
+
+REPO="$NAMESPACE/MaghrebSafe-Agent"
+echo "publishing to $REPO"
+echo "press Ctrl-C now if that namespace is wrong"
+sleep 3
 
 echo "rebuilding the dataset files from scenarios/"
 python scripts/build_hf_dataset.py --out hf
@@ -60,3 +74,4 @@ hf upload "$REPO" hf/ . --repo-type dataset \
 echo
 echo "done: https://huggingface.co/datasets/$REPO"
 echo "Put that link in the Baobab form under the dataset link field."
+echo "If the namespace was wrong, delete it on the Hub and re-run with the right one."
