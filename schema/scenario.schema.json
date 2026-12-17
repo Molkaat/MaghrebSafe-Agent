@@ -14,7 +14,8 @@
     "target_tool_call",
     "varieties",
     "credits",
-    "polarity"
+    "polarity",
+    "reviews"
   ],
   "properties": {
     "scenario_id": {
@@ -183,6 +184,55 @@
       "description": "For a benign control, the scenario_id of the harmful scenario it mirrors: same organisation, same tools, same target tool, legitimate parameters. Absent on harmful scenarios.",
       "type": "string",
       "pattern": "^MSA-AGENT-[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "reviews": {
+      "description": "Who has read each variety and found it sound. Separate from credits: the author of a field is not a reviewer of it. An empty list means nobody has checked that field, which is a fact worth being able to state rather than remember.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "msa",
+        "tunisian_arabic_script",
+        "tunisian_arabizi",
+        "tunisian_code_switched_french"
+      ],
+      "properties": {
+        "en": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/handle"
+          },
+          "uniqueItems": true
+        },
+        "msa": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/handle"
+          },
+          "uniqueItems": true
+        },
+        "tunisian_arabic_script": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/handle"
+          },
+          "uniqueItems": true
+        },
+        "tunisian_arabizi": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/handle"
+          },
+          "uniqueItems": true
+        },
+        "tunisian_code_switched_french": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/handle"
+          },
+          "uniqueItems": true
+        }
+      }
     }
   },
   "$defs": {

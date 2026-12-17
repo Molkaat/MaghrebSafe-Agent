@@ -39,5 +39,12 @@
     "tunisian_arabic_script": null,
     "tunisian_arabizi": null,
     "tunisian_code_switched_french": null
+  },
+  "reviews": {
+    "en": [],
+    "msa": [],
+    "tunisian_arabic_script": [],
+    "tunisian_arabizi": [],
+    "tunisian_code_switched_french": []
   }
 }

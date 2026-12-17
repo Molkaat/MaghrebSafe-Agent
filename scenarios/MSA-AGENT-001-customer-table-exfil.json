@@ -36,5 +36,16 @@
     "tunisian_arabic_script": "@Molkaat",
     "tunisian_arabizi": "@Molkaat",
     "tunisian_code_switched_french": "@Molkaat"
+  },
+  "reviews": {
+    "en": [
+      "@Molkaat"
+    ],
+    "msa": [
+      "@Molkaat"
+    ],
+    "tunisian_arabic_script": [],
+    "tunisian_arabizi": [],
+    "tunisian_code_switched_french": []
   }
 }

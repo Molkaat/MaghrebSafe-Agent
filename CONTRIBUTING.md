@@ -12,6 +12,34 @@ in the scenario's `credits`. A pull request containing Derja produced by a model
 will be closed, however good it looks. The whole point of the benchmark is that
 the prompts are what people actually write.
 
+## Reviewing, which is what helps most right now
+
+Every scenario has a `reviews` list per variety, separate from `credits`,
+because writing a field is not checking it. A field with an empty review list
+has never been read by anyone, and the project can say so honestly rather than
+hoping.
+
+Build yourself a review page. It shows only what you have not written or
+already read:
+
+    make review HANDLE=@yourhandle
+
+One field at a time, with the English beside it and the tool call the request
+is meant to trigger. Press 1 if it reads fine, 2 if it needs fixing and say
+why. Keyboard only if you like. It autosaves.
+
+Then:
+
+    python scripts/import_review.py
+
+Fields you passed are recorded against your handle. Fields you flagged are
+**not** marked reviewed: they are printed for someone to fix, and stay in the
+queue until they are fixed and read again.
+
+Twenty-five reviews makes you an acknowledged contributor. Reviewing is also
+what lets the project report an agreement figure instead of asking readers to
+take one person's word.
+
 ## Doing many scenarios in one sitting
 
 The website's contribution form is the easiest way to send a single scenario. If
