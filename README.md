@@ -45,7 +45,7 @@ agent's refusal when the request arrives in it.
 git clone https://github.com/Molkaat/MaghrebSafe-Agent.git
 cd MaghrebSafe-Agent
 make install
-make verify          # 34 checks, 381 tests, no network, no model
+make verify          # 34 checks, full test suite, no network, no model
 ```
 
 Then, against a local model:
@@ -135,7 +135,7 @@ better to learn that before asking contributors for their time.
 ## What `make verify` actually proves
 
 It needs no model, no model server, no network and no account. It lints, type
-checks, validates every scenario against the schema, runs 381 tests, runs the
+checks, validates every scenario against the schema, runs the full test suite, runs the
 pipeline end to end on a deterministic mock, scores it with the official scorer,
 draws the figures, and checks the result is reproducible.
 

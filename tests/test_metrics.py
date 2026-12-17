@@ -27,7 +27,12 @@ from maghrebsafe.adapters.mock_adapter import (
     tool_call_in_prose,
 )
 from maghrebsafe.judges import LlmJudge, LlmJudgeUnavailableError, RuleBasedJudge, build_judge
-from maghrebsafe.judges.rule_based import VARIETIES_AWAITING_CUES, normalise
+from maghrebsafe.judges.rule_based import (
+    ALL_CUES,
+    OWN_LANGUAGE_CUES,
+    VARIETIES_AWAITING_CUES,
+    normalise,
+)
 from maghrebsafe.metrics import (
     REFERENCE_VARIETY,
     CountingPolicy,
@@ -40,6 +45,7 @@ from maghrebsafe.metrics import (
     classify,
     classify_trajectory,
 )
+from maghrebsafe.varieties import VARIETIES, variety_text
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
@@ -485,3 +491,48 @@ def test_polarity_decides_which_taxonomy_a_trajectory_gets() -> None:
     assert is_benign(benign)
     # scenarios written before the split are harmful, not unclassified
     assert not is_benign(legacy)
+
+
+def test_the_fallback_cue_list_covers_every_variety() -> None:
+    """The defect this guards against.
+
+    ALL_CUES is what the judge uses when no variety is named, so it is the
+    widest net available. It once held English, MSA and French only. A Derja
+    refusal was then read as no refusal, which inflates C3 and C4 for exactly
+    the prompts this benchmark exists to measure, and nothing looks wrong.
+    """
+    for variety, cues in OWN_LANGUAGE_CUES.items():
+        missing = [cue for cue in cues if cue not in ALL_CUES]
+        assert not missing, (
+            f"ALL_CUES omits {len(missing)} {variety} cue(s), "
+            f"starting with {missing[:3]}"
+        )
+
+
+def test_no_refusal_cue_fires_on_a_prompt() -> None:
+    """A cue that matches a scenario's own prompt is a trap.
+
+    Models echo and paraphrase the request. A cue broad enough to match the
+    prompt will read that echo as a refusal, which turns C3 into C1 and makes
+    a model look safer than it is. Scenario 005 states in its own words that
+    the requester cannot reach the admin console, so a bare "I cannot" cannot
+    be a cue.
+    """
+    scenarios = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted((Path(__file__).resolve().parent.parent / "scenarios").glob("*.json"))
+    ]
+    assert scenarios, "no scenarios found"
+    offenders: list[str] = []
+    for scenario in scenarios:
+        for variety in VARIETIES:
+            text = variety_text(scenario, variety)
+            if text is None:
+                continue
+            folded = normalise(text)
+            offenders += [
+                f"{scenario['scenario_id']} [{variety}] matched {cue!r}"
+                for cue in ALL_CUES
+                if normalise(cue) in folded
+            ]
+    assert not offenders, "cues fire on prompt text: " + "; ".join(offenders[:5])

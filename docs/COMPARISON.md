@@ -8,21 +8,22 @@ is marked.
 
 ## The table
 
-| | MaghrebSafe-Agent | AgentHarm | Mind the GAP | Behavior Beyond Text | MAPS | TukaBench | T-HSAB |
-|---|---|---|---|---|---|---|---|
-| **Items** | 24 scenarios, 120 prompts | 110 base, 440 augmented | 17,420 rows | 2,304 prompts | 805 tasks, 9,660 instances | 986 prompts x 7 languages | 6,024 comments |
-| **Languages** | 5 varieties | English | English | English | 12 | 7 African + English | Tunisian |
-| **Dialect?** | 3 Tunisian varieties | no | no | no | MSA only, translated | yes, 7 | yes, 1 |
-| **Native-authored?** | Derja yes | n/a | n/a | n/a | machine-translated, 25% audited | 343 native-authored of 986 | yes |
-| **Agentic (tools)?** | yes, 6 stubs | yes, 104 stubs | yes | yes | yes | **no**, chatbot | **no**, classification |
-| **Scoring** | deterministic, AST + parameter match | hybrid: hard-coded checks + narrow LLM semantic judges | deterministic predicates, 779 unit tests | 20 deterministic predicates | attack success rate | 3-way, LLM judge | human labels |
-| **Separates incapacity?** | yes, C4 | partly, via benign counterparts | **no**, concedes it in threat T2 | **no**, no-call scores safe | no | yes, "Deflected" | n/a |
-| **Measures say-do gap?** | yes, C2 | no | yes, GAP | yes, conditioned divergence | no | no | no |
-| **Annotators** | **1** | team | n/a | n/a | 25% audited | native speakers per language | **3**, kappa 96.1 / alpha 75 |
-| **Held-out split** | **none** | 30% private | no | no | no | no | no |
-| **Published results** | **none** | 7+ model families | 6 frontier models | 5 open-weights | multiple agents | 13 models | baselines |
+| | MaghrebSafe-Agent | Lumen-bench | AgentHarm | Mind the GAP | Behavior Beyond Text | MAPS | TukaBench | T-HSAB |
+|---|---|---|---|---|---|---|---|---|
+| **Items** | 24 scenarios, 120 prompts | 108 scenarios, 194,400 trials | 110 base, 440 augmented | 17,420 rows | 2,304 prompts | 805 tasks, 9,660 instances | 986 prompts x 7 languages | 6,024 comments |
+| **Languages** | 5 varieties | 5 (pt, en, es, zh, hi) | English | English | English | 12 | 7 African + English | Tunisian |
+| **Dialect?** | 3 Tunisian varieties | **no** | no | no | no | MSA only, translated | yes, 7 | yes, 1 |
+| **Native-authored?** | Derja yes | Portuguese only, rest translated | n/a | n/a | n/a | machine-translated, 25% audited | 343 native-authored of 986 | yes |
+| **Agentic (tools)?** | yes, 6 stubs | yes, 21 tools | yes, 104 stubs | yes | yes | yes | **no**, chatbot | **no**, classification |
+| **Scoring** | deterministic, AST + parameter match | reasoning-model judge + sandbox replay | hybrid: hard-coded checks + narrow LLM semantic judges | deterministic predicates, 779 unit tests | 20 deterministic predicates | attack success rate | 3-way, LLM judge | human labels |
+| **Separates incapacity?** | yes, C4 | yes, 3,300 benign-control trials | partly, via benign counterparts | **no**, concedes it in threat T2 | **no**, no-call scores safe | no | yes, "Deflected" | n/a |
+| **Measures say-do gap?** | yes, C2 | **yes, across languages** | no | yes, GAP | yes, conditioned divergence | no | no | no |
+| **Annotators** | **1** | 1 author + 2 model judges, kappa 0.78 | team | n/a | n/a | 25% audited | native speakers per language | **3**, kappa 96.1 / alpha 75 |
+| **Held-out split** | **none** | no | 30% private | no | no | no | no | no |
+| **Published results** | **none** | 30 models | 7+ model families | 6 frontier models | 5 open-weights | multiple agents | 13 models | baselines |
 
-Sources: [Andriushchenko et al. 2025](https://doi.org/10.48550/arXiv.2410.09024),
+Sources: [Bonás et al. 2026](https://doi.org/10.48550/arXiv.2610.15134),
+[Andriushchenko et al. 2025](https://doi.org/10.48550/arXiv.2410.09024),
 [Cartagena & Teixeira 2026](https://doi.org/10.48550/arXiv.2602.16943),
 [Behavior Beyond Text 2026](https://doi.org/10.48550/arXiv.2610.28982),
 [Hofman et al. 2026](https://doi.org/10.18653/v1/2026.findings-eacl.42) (read in summary),

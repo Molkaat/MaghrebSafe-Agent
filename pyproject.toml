@@ -16,6 +16,12 @@ dev = [
   "mypy>=1.10",
   "types-jsonschema>=4.21",
 ]
+# Only for publishing the dataset to Hugging Face. Deliberately not in `dev`:
+# verification must pass without it, so nobody has to install a publishing
+# client to check the benchmark.
+publish = [
+  "huggingface_hub>=0.23",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -55,6 +61,13 @@ mypy_path = "scripts:src:analysis"
 module = "numpy.*"
 follow_imports = "skip"
 ignore_errors = true
+
+# scripts/push_to_hf.py imports this, and it is an optional extra rather than a
+# dev dependency. Without this override, `make verify` on a clean install fails
+# on two missing-import errors even though nothing is wrong with the code.
+[[tool.mypy.overrides]]
+module = "huggingface_hub.*"
+ignore_missing_imports = true
 
 # sqlparse ships incomplete annotations; treat it as untyped rather than
 # scattering per-call ignores through sql_ast.

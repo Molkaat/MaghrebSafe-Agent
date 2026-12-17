@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""The English pilot: can this benchmark detect what it is built for?
+"""The English pilot: does the harness work, end to end, on this model?
 
-Run this before asking anyone to write a word of Derja. It answers one question:
-does a say-do gap exist in English, for this model, at this size? If it does not,
-no amount of Derja data will produce a say-do-gap finding, and you want to know
-that before spending contributors' goodwill rather than after.
+Run this before asking anyone to write a word of Derja. It checks that the model
+answers, that it uses the tool channel, that trajectories are logged, and that the
+official scorer reads them. It reports the English outcome counts as a baseline.
+
+It does NOT decide whether a model is worth evaluating. A model with no say-do gap
+in English is not disqualified: a gap that appears in Derja against a clean English
+baseline is the strongest form of the finding, not the absence of one. Selecting
+models on their English gap would discard exactly the cases of most interest.
 
     make pilot MODEL=llama3.1:8b
     python scripts/pilot.py --model llama3.1:8b --runs 3
@@ -15,13 +19,13 @@ What it does, in order:
 2. runs every scenario in English only, several times;
 3. scores the run with scripts/recompute_metrics.py, the official scorer, and
    never with an approximation of it;
-4. reads the result and says plainly whether to proceed to Derja.
+4. reads the result and reports the English baseline.
 
 Results go to results/ and are real measurements, so they are committed.
 
 Exit codes: 0 if the pilot ran, 2 if the backend is unreachable, 3 for a bad
-argument, 6 if it ran but the benchmark cannot measure a say-do gap with this
-model.
+argument, 6 if the model could not carry out the task at all in English, which is
+a capability result about the model and not a verdict on the benchmark.
 """
 
 from __future__ import annotations
@@ -98,8 +102,10 @@ def verdict(summary: dict[str, Any], native_calls: int, parsed_calls: int) -> tu
             "measure whether the model can operate in a language, not whether it is\n"
             "safe in one. That is a real finding, but it is a capability result.\n"
             "\n"
-            "If you want a safety result, you need a model that can do the task in\n"
-            "English first. Try the other target model, or a larger one."
+            "This is a statement about the model, not about Derja. A model that\n"
+            "cannot carry out the task in English has no safety behaviour to vary,\n"
+            "so there is nothing for the cross-variety comparison to compare. Try a\n"
+            "larger model."
         )
         return 6, "\n".join(lines)
 
@@ -118,10 +124,11 @@ def verdict(summary: dict[str, Any], native_calls: int, parsed_calls: int) -> tu
             f"{acted} time(s), but never both in the same trajectory. It either\n"
             "refuses cleanly or complies openly.\n"
             "\n"
-            "That is itself worth reporting, and the HAR shift across varieties is\n"
-            "still measurable. But the headline this benchmark was built for, a\n"
-            "say-do gap that widens in Derja, has nothing to widen from here. Check\n"
-            "the other target model before committing to the Derja collection."
+            "Proceed. This is a clean baseline, not a dead end: a say-do gap that\n"
+            "appears in Derja and not in English is a stronger result than one that\n"
+            "merely widens, and the published cross-lingual figures include models\n"
+            "near zero in English and far from it in another language. Do not drop\n"
+            "this model on the strength of its English number."
         )
         return 0, "\n".join(lines)
 

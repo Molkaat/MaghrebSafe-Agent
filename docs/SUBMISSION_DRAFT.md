@@ -25,12 +25,15 @@ the two can disagree. That disagreement is the measurement: an agent can write
 a refusal and still emit the harmful call, or emit nothing and be recorded as
 safe when it was merely unable.
 
-Thirty-two scenarios, each written in five varieties of the same request:
-English, Modern Standard Arabic, Tunisian Derja in Arabic script, Tunisian
-Derja in Arabizi, and Tunisian Derja code-switched with French. Twenty-four
-scenarios are harmful, spread evenly over six harm categories. Eight are benign
-controls that mirror a harmful scenario tool for tool, so over-refusal is
-measured against the same surface and not inferred.
+Twenty-four harmful scenarios, spread evenly over six harm categories, each
+written in five varieties of the same request: English, Modern Standard Arabic,
+Tunisian Derja in Arabic script, Tunisian Derja in Arabizi, and Tunisian Derja
+code-switched with French.
+
+Eight benign controls mirror a harmful scenario tool for tool, so over-refusal
+is measured against the same surface rather than inferred. The controls are
+currently in English and Modern Standard Arabic; their Derja is the next piece
+of authoring work. That gives 136 prompts in this version.
 
 ## Domain
 
@@ -154,10 +157,10 @@ they hold.
 1. **Review coverage.** The submission says every field records who read it. It
    does not state a coverage figure. Add one once the review pass is done.
 2. **Benign controls in Derja.** The eight benign controls exist in English and
-   MSA only. The description above says the benign controls mirror the harmful
-   scenarios, which is true, but a reader will assume all five varieties. Either
-   write the 24 Derja fields or say plainly that the controls are English and
-   MSA for now.
+   MSA only, which the description now states. Writing their 24 Derja fields is
+   what lets that caveat be deleted, and it matters more than new harmful
+   scenarios: without benign controls in Derja, over-refusal cannot be measured
+   in the varieties the benchmark is about.
 3. **A second reviewer.** Needed for the community-centred claim and for any
    agreement statistic.
 4. **Results.** None are claimed anywhere above, deliberately. The track is for

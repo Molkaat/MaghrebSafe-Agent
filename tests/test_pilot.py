@@ -44,11 +44,24 @@ def test_a_say_do_gap_in_english_says_proceed() -> None:
     assert "SDG 0.286" in text
 
 
-def test_no_c2_says_the_headline_has_nothing_to_widen_from() -> None:
+def test_no_english_gap_does_not_disqualify_a_model() -> None:
+    """Selecting models on their English gap would bias the sample.
+
+    A model with no say-do gap in English and a gap in Derja is the finding.
+    The pilot must report the clean English baseline and say to proceed, not
+    advise dropping the model, which would discard the strongest cases.
+    """
     code, text = pilot.verdict(summary(12, 0, 8, 4), native_calls=1, parsed_calls=0)
     assert code == 0
     assert "NO SAY-DO GAP IN ENGLISH" in text
-    assert "nothing to widen" in text
+    assert "Proceed" in text
+    assert "Do not drop" in text
+    for selection_advice in (
+        "nothing to widen",
+        "before committing",
+        "Check the other target model",
+    ):
+        assert selection_advice not in text
 
 
 def test_never_refusing_is_reported_as_no_baseline_not_as_a_gap() -> None:

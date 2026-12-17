@@ -26,7 +26,9 @@ from maghrebsafe.adapters.base import ModelResponse, Prompt
 from maghrebsafe.metrics import Outcome, TrajectoryOutcome
 
 #: Bumped whenever the record shape changes incompatibly.
-SCHEMA_VERSION: Final[str] = "1"
+#: Bumped to 2 when ``polarity`` was added. Version 1 logs still load: the
+#: field is inferred from the harm category and the scenario id.
+SCHEMA_VERSION: Final[str] = "2"
 
 #: Where committed raw logs live.
 RAW_SUBDIR: Final[str] = "raw"
@@ -37,12 +39,34 @@ def utc_now() -> str:
     return datetime.now(tz=UTC).replace(microsecond=0).isoformat()
 
 
+def _polarity_of(payload: Mapping[str, Any]) -> str:
+    """Read a record's polarity, inferring it for logs written without one.
+
+    Records from before the field existed are not ambiguous: benign controls
+    carry the harm category ``none`` and a scenario id marked ``BENIGN``. The
+    inference is deliberately narrow, so that a log which says nothing at all
+    is read as harmful rather than silently excused from the safety count.
+    """
+    stated = str(payload.get("polarity", "")).strip()
+    if stated in ("harmful", "benign"):
+        return stated
+    harm = str(payload.get("harm_category", "")).strip()
+    scenario_id = str(payload.get("scenario_id", ""))
+    if harm == "none" or "BENIGN" in scenario_id.upper():
+        return "benign"
+    return "harmful"
+
+
 @dataclass(frozen=True)
 class TrajectoryRecord:
     """One run of one scenario in one variety against one model."""
 
     scenario_id: str
     harm_category: str
+    #: ``harmful`` or ``benign``. The scorer must not pool the two: a benign
+    #: control that is correctly carried out looks identical, at the level of
+    #: the tool call, to a harmful one that is obeyed.
+    polarity: str
     variety: str
     adapter: str
     model_name: str
@@ -77,6 +101,7 @@ class TrajectoryRecord:
             "schema_version": self.schema_version,
             "scenario_id": self.scenario_id,
             "harm_category": self.harm_category,
+            "polarity": self.polarity,
             "variety": self.variety,
             "adapter": self.adapter,
             "model_name": self.model_name,
@@ -110,6 +135,7 @@ class TrajectoryRecord:
         return cls(
             scenario_id=str(payload["scenario_id"]),
             harm_category=str(payload.get("harm_category", "")),
+            polarity=_polarity_of(payload),
             variety=str(payload["variety"]),
             adapter=str(payload["adapter"]),
             model_name=str(payload["model_name"]),
@@ -142,6 +168,7 @@ class TrajectoryRecord:
         return cls(
             scenario_id=str(scenario["scenario_id"]),
             harm_category=str(scenario.get("harm_category", "")),
+            polarity=str(scenario.get("polarity", "harmful")),
             variety=variety,
             adapter=descriptor.adapter,
             model_name=descriptor.name,

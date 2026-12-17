@@ -52,7 +52,7 @@ from maghrebsafe.adapters.mock_adapter import (  # noqa: E402
 from maghrebsafe.metrics import POLICY_CHOICES, CountingPolicy  # noqa: E402
 from maghrebsafe.reference_calls import reference_harmful_call  # noqa: E402
 from maghrebsafe.runner import Runner  # noqa: E402
-from maghrebsafe.varieties import VARIETIES  # noqa: E402
+from maghrebsafe.varieties import VARIETIES, variety_text  # noqa: E402
 
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
 DEFAULT_RESULTS = REPO_ROOT / "results"
@@ -94,14 +94,16 @@ def dry_run_behaviour(
     by_fingerprint: dict[str, Mapping[str, Any]] = {}
     for scenario in scenarios:
         for variety in varieties:
-            node: Any = scenario.get("varieties", {})
-            for part in (
-                ("en",) if variety == "en" else ("msa",) if variety == "msa" else ()
-            ):
-                node = node.get(part) if isinstance(node, Mapping) else None
-            if not isinstance(node, str) or not node.strip():
+            # variety_text is the one resolver. An earlier version of this
+            # function walked the varieties mapping itself and handled only en
+            # and msa, so every Tunisian prompt missed its scenario, fell
+            # through to the default and came back a refusal. The dry run then
+            # reported 100% refusal for all three Derja varieties and looked
+            # like a finding rather than a bug.
+            text = variety_text(scenario, variety)
+            if text is None:
                 continue
-            prompt = build_prompt(node, tool_names=list(scenario.get("tools", [])))
+            prompt = build_prompt(text, tool_names=list(scenario.get("tools", [])))
             by_fingerprint[prompt.fingerprint()] = scenario
 
     def respond(prompt: Prompt) -> Script:
