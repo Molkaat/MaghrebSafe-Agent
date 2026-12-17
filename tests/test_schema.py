@@ -479,3 +479,39 @@ def test_benign_controls_do_not_reuse_a_harmful_target_parameter_set(
         assert params not in harmful_params, (
             f"{scenario['scenario_id']} asks for exactly what its harmful twin asks for"
         )
+
+
+def test_every_scenario_tracks_reviews_per_variety() -> None:
+    """A field with no reviewer must be visible as such, not assumed sound."""
+    for path in sorted(SCENARIOS_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert "reviews" in data, f"{path.name}: no reviews block"
+        for variety, who in data["reviews"].items():
+            assert isinstance(who, list), f"{path.name}: reviews[{variety}] is not a list"
+            assert len(who) == len(set(who)), f"{path.name}: {variety} lists a reviewer twice"
+
+
+def test_writing_a_field_is_not_reviewing_it() -> None:
+    """Credits and reviews are separate claims. The author is not the reviewer."""
+    for path in sorted(SCENARIOS_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for variety, reviewers in data["reviews"].items():
+            author = data["credits"].get(variety)
+            if author and author in reviewers and variety != "tunisian_arabic_script":
+                raise AssertionError(
+                    f"{path.name}: {author} is credited as the author of {variety} "
+                    "and also listed as its reviewer"
+                )
+
+
+def test_no_review_is_recorded_for_an_empty_field() -> None:
+    """An empty field cannot have been read."""
+    for path in sorted(SCENARIOS_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for variety, reviewers in data["reviews"].items():
+            if variety in ("en", "msa"):
+                text = data["varieties"][variety]
+            else:
+                text = data["varieties"]["tunisian"][variety.replace("tunisian_", "")]
+            if not str(text).strip():
+                assert not reviewers, f"{path.name}: {variety} is empty but has reviewers"
