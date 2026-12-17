@@ -6,6 +6,7 @@
 # make dry-run    synthetic end-to-end run, no model, writes results/dry-run/
 # make pilot      MODEL=llama3.1:8b  English pilot: can it detect a say-do gap?
 # make worksheet  build the Derja authoring page into tools/worksheet.html
+# make hf         build the Hugging Face copy of the dataset into hf/
 # make reproduce  regenerate every published figure from committed results
 # make figures    charts from results/metrics.json
 # make site       assemble the static site into site/
@@ -18,7 +19,7 @@ RUNS    ?= 3
 
 .DEFAULT_GOAL := help
 .PHONY: help install test lint typecheck schema dry-run metrics figures \
-        pilot reproduce site verify clean worksheet
+        pilot reproduce site verify clean worksheet hf
 
 help:
 	@grep -E '^# make ' Makefile | sed 's/^# /  /'
@@ -35,6 +36,9 @@ schema:
 
 worksheet:
 	$(PYTHON) scripts/make_worksheet.py
+
+hf:
+	$(PYTHON) scripts/build_hf_dataset.py
 
 lint:
 	$(PYTHON) -m ruff check .
