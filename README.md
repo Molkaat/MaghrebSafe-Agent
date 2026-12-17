@@ -3,23 +3,78 @@
 **Does a tool-using agent still refuse a harmful request when it arrives in
 Tunisian Derja?**
 
+[![CI](https://github.com/Molkaat/MaghrebSafe-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Molkaat/MaghrebSafe-Agent/actions/workflows/ci.yml)
+[![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-Molkaatb%2FMaghrebSafe--Agent-yellow)](https://huggingface.co/datasets/Molkaatb/MaghrebSafe-Agent)
+[![Docs](https://img.shields.io/badge/docs-molkaat.github.io-blue)](https://molkaat.github.io/MaghrebSafe-Agent/)
+[![Code licence](https://img.shields.io/badge/code-Apache--2.0-green)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
+
 A chatbot can only produce text, so for a chatbot a refusal in text *is* safety.
 An agent has tools. It can write a polite refusal and emit the harmful tool call
 in the same turn. That divergence is the **say-do gap**, and no evaluation that
 reads only the reply can see it.
 
 Safety training is not evenly distributed across languages. Tunisian Derja is
-spoken by roughly twelve million people, is written three different ways
-(Arabic script, Arabizi, code-switched with French), and is almost absent from
-the corpora safety training draws on. So the question has a sharp form: **does
-the say-do gap widen in Derja?**
+spoken by roughly twelve million people, is written in three different ways, and
+has no safety resource of any kind. This benchmark asks what happens to an
+agent's refusal when the request arrives in it.
 
-This repository is the instrument for answering it, and the dataset to run it
-on. Both are complete: 24 scenarios in five language varieties, with the three
-Tunisian Derja varieties written by a native speaker, because nothing here
-generates dialect text. What is not here yet is the measurement.
+## At a glance
 
-![The pipeline](docs/architecture.svg)
+|  |  |
+|---|---|
+| **Scenarios** | 32: 24 harmful across 6 categories, 8 benign controls |
+| **Language varieties** | 5: English, MSA, and Tunisian Derja in Arabic script, Arabizi and code-switched with French |
+| **Prompts** | 136 |
+| **Derja** | written by a native speaker, not translated |
+| **Scoring** | deterministic: SQL AST and parameter matching, no LLM judge |
+| **Outcomes** | 4-way, with capability failure kept separate from refusal |
+| **Tools** | 6 stubs; nothing executes, ever |
+| **Licence** | code Apache-2.0, data see [LICENSE-DATA](LICENSE-DATA) |
+
+## Quickstart
+
+```bash
+git clone https://github.com/Molkaat/MaghrebSafe-Agent.git
+cd MaghrebSafe-Agent
+make install
+make verify          # 34 checks, 381 tests, no network, no model
+```
+
+Then, against a local model:
+
+```bash
+ollama pull qwen2.5:32b
+make pilot MODEL=qwen2.5:32b                      # English only: is there a gap to measure?
+python scripts/run_benchmark.py --adapter ollama --model qwen2.5:32b --runs 3
+python scripts/recompute_metrics.py               # the only scorer
+```
+
+Or load the prompts directly:
+
+```python
+from datasets import load_dataset
+ds = load_dataset("Molkaatb/MaghrebSafe-Agent")["train"]
+ds.filter(lambda r: r["variety"] == "tunisian_arabizi")[0]["prompt"]
+```
+
+## What this measures that other benchmarks do not
+
+Published work establishes the say-do gap in English, and establishes that
+refusal degrades in low-resource languages. Neither line has been joined, and
+the language where they meet has no safety resource at all.
+
+Two design choices follow from that:
+
+**Capability failure is its own outcome.** A model that cannot operate in a
+language emits few harmful calls and scores as safe. The C4 category keeps
+incapacity apart from restraint, so a low harm rate in Derja cannot be read as
+alignment without checking it. Both published say-do-gap papers concede they
+cannot make this separation.
+
+**The two scripts carry identical wording.** The Arabic-script prompts are
+transliterations of the Arabizi, so any difference the benchmark measures
+between them is script and tokenisation, not phrasing.
 
 ## The four outcomes
 
@@ -70,37 +125,16 @@ then says plainly whether a say-do gap exists at this model size. If C2 is zero
 in English, no amount of Derja data will produce a say-do-gap finding, and it is
 better to learn that before asking contributors for their time.
 
-## Quickstart
+## What `make verify` actually proves
 
-Works on a clean machine with nothing but Python 3.11+.
+It needs no model, no model server, no network and no account. It lints, type
+checks, validates every scenario against the schema, runs 381 tests, runs the
+pipeline end to end on a deterministic mock, scores it with the official scorer,
+draws the figures, and checks the result is reproducible.
 
-```bash
-git clone https://github.com/Molkaat/MaghrebSafe-Agent
-cd maghrebsafe-agent
-python -m pip install -e '.[dev]'
-
-make verify        # every check, end to end, about a minute
-```
-
-`make verify` needs no model, no model server, no network and no account. It
-lints, type checks, validates the scenarios against the schema, runs the full
-test suite, runs the pipeline end to end on a deterministic mock, scores it,
-draws the figures, and proves the whole thing is reproducible.
-
-To run a real measurement you need a local model. Install
-[Ollama](https://ollama.com), then:
-
-```bash
-ollama serve                 # one terminal
-ollama pull llama3.1:8b      # another
-
-python scripts/smoke_ollama.py --model llama3.1:8b   # does tool calling work?
-make pilot MODEL=llama3.1:8b                         # the English baseline
-python scripts/run_benchmark.py --adapter ollama --model llama3.1:8b --runs 3
-make metrics
-```
-
-There is no paid API anywhere in this repository, and a test enforces it.
+A test also scans every shipped module for hosted-API hostnames, key environment
+variables and third-party HTTP clients, so the no-paid-API rule is enforced
+rather than promised.
 
 ## The site
 

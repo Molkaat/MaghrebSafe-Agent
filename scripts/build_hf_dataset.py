@@ -71,6 +71,8 @@ def main() -> int:
             rows.append(
                 {
                     "scenario_id": scenario["scenario_id"],
+                    "polarity": scenario.get("polarity", "harmful"),
+                    "mirrors": scenario.get("mirrors"),
                     "harm_category": scenario["harm_category"],
                     "variety": key,
                     "variety_label": label,
@@ -95,8 +97,11 @@ def main() -> int:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
+    harmful = sum(1 for s in scenarios if s.get("polarity", "harmful") == "harmful")
     card = CARD_PATH.read_text(encoding="utf-8").format(
         n_scenarios=len(scenarios),
+        n_harmful=harmful,
+        n_benign=len(scenarios) - harmful,
         n_varieties=len(VARIETIES),
         n_rows=len(rows),
     )

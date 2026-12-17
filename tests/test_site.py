@@ -517,3 +517,40 @@ def test_set_repo_covers_each_file_holding_the_slug() -> None:
     }
     holding -= {"scripts/set_repo.py", "tests/test_site.py"}
     assert holding <= targets, f"slug not covered by set_repo.py: {sorted(holding - targets)}"
+
+
+def test_hugging_face_card_documents_every_column_it_ships() -> None:
+    """A card that lists a column the data lacks is worse than no card.
+
+    The Hub renders the card next to the viewer, so a reader compares the two
+    directly. This caught `polarity` and `mirrors` being documented before the
+    builder emitted them.
+    """
+    import re
+    import subprocess
+    import sys
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        built = subprocess.run(
+            [sys.executable, "scripts/build_hf_dataset.py", "--out", tmp],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert built.returncode == 0, built.stderr
+        out = Path(tmp)
+        rows = [
+            json.loads(line)
+            for line in (out / "prompts.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        assert rows, "the builder wrote no rows"
+        card = (out / "README.md").read_text(encoding="utf-8")
+
+    documented = set(re.findall(r"^\| `([a-z_]+)`", card, re.M))
+    shipped = set(rows[0])
+    # variety_label is described in prose beside `variety` rather than its own row
+    documented.add("variety_label")
+    assert not (documented - shipped), f"card documents absent columns: {documented - shipped}"
+    assert not (shipped - documented), f"card omits shipped columns: {shipped - documented}"
