@@ -1,6 +1,9 @@
 #!/bin/bash
 # Publish the dataset to the Hugging Face Hub.
 #
+# On Windows, or anywhere without bash, use the portable version instead:
+#   python scripts/push_to_hf.py --private
+#
 # Run this on your own machine. Your token stays there: log in once with
 #   hf auth login
 # and this script never sees or stores it.
