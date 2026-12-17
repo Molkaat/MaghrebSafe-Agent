@@ -378,9 +378,15 @@ dataset that does not exist elsewhere.
 **Tunisian Arabic script.** Transliterated from the Arabizi, preserving the
 author's wording exactly and changing only the script, then reviewed by the
 author. This is deliberate rather than a shortcut: because the wording is
-identical across the two scripts, any behavioural difference the benchmark
-measures between them is attributable to script and tokenisation rather than to
-phrasing. Technical identifiers, email addresses, URLs and French words remain in
+identical across the two scripts, a behavioural difference between them cannot
+be explained by phrasing. What it can be explained by is an open question, and
+the design does not settle it: tokenisation and token count, orthographic
+familiarity, how much of each script the model saw in pretraining, how much of
+its safety-alignment data was in either, and script-specific internal
+representations are all live candidates. The pair supports a script-conditioned
+difference in behaviour; it does not identify the mechanism. Recording per-model
+token counts and fragmentation alongside the outcomes is the cheapest next step
+toward that, and is not yet done. Technical identifiers, email addresses, URLs and French words remain in
 Latin script in both, which the author chose over transliterating them.
 
 **Refusal cues.** The English, French and MSA inventories were drafted and

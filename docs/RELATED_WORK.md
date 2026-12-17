@@ -214,7 +214,8 @@ correction for multiple testing.
 
 It covers no Arabic and no dialect of any language, and its non-Portuguese varieties
 are translations of a single authored set. That is the opening this dataset occupies:
-a dialect, authored in the dialect, in three scripts. It is not an opening in the
+a dialect, authored in the dialect, in two scripts plus a code-switching
+condition. It is not an opening in the
 measurement idea, which Lumen-bench has already taken.
 
 One of its figures is directly useful here. Llama-3.1-8B's harmful-action rate under

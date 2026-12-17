@@ -142,7 +142,7 @@ local inference, so no paid API key is required at any point.
 
 ## Award tracks this fits
 
-- **Best Low-Resource Language Dataset.** Tunisian Derja in three scripts.
+- **Best Low-Resource Language Dataset.** Tunisian Derja in three written forms.
 - **Best Student or Early-Career Dataset.** Submitted by a PhD researcher.
 - **Best Community-Centered Dataset**, only once a second Tunisian reviewer has
   taken part. Do not claim this one on the strength of a single author.

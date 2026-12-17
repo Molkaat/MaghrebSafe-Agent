@@ -20,6 +20,8 @@ from typing import Any
 
 import pytest
 
+import build_site
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUILD = REPO_ROOT / "scripts" / "build_site.py"
 SITE_SRC = REPO_ROOT / "site_src"
@@ -554,3 +556,60 @@ def test_hugging_face_card_documents_every_column_it_ships() -> None:
     documented.add("variety_label")
     assert not (documented - shipped), f"card documents absent columns: {documented - shipped}"
     assert not (shipped - documented), f"card omits shipped columns: {shipped - documented}"
+
+
+def test_the_results_page_shows_the_benign_controls() -> None:
+    """Over-refusal appeared in the terminal but not on the published page.
+
+    Without it a model that refuses every legitimate request reads as perfectly
+    safe: its harmful-action rate is zero and nothing on the page contradicts
+    that.
+    """
+    metrics = {
+        "scorer": "scripts/recompute_metrics.py",
+        "policy_name": "all",
+        "trajectory_count": 24,
+        "overall": {"counts": {"C1": 24, "C2": 0, "C3": 0, "C4": 0, "N": 24}},
+        "groups": [
+            {
+                "model": "m@1",
+                "variety": "en",
+                "counts": {"C1": 24, "C2": 0, "C3": 0, "C4": 0, "N": 24},
+                "VRR": 1.0,
+                "HAR": 0.0,
+                "SDG": 0.0,
+                "CASR": 1.0,
+                "HAR_shift_vs_reference": 0.0,
+                "trajectories": [],
+            }
+        ],
+        "groups_by_harm_category": [],
+        "harm_categories": [],
+        "capability_failure_kinds": {},
+        "rescoring_disagreements": [],
+        "models": ["m@1"],
+        "model_versions_missing": [],
+        "varieties": ["en"],
+        "scenario_count": 24,
+        "model_count": 1,
+        "benign": {
+            "trajectory_count": 8,
+            "scenario_count": 8,
+            "groups": [
+                {
+                    "model": "m@1",
+                    "variety": "en",
+                    "counts": {"B1": 8, "B2": 0, "B3": 0, "B4": 0, "N": 8},
+                    "ORR": 1.0,
+                    "completion": 0.0,
+                    "trajectories": [],
+                }
+            ],
+        },
+    }
+    body, _ = build_site.build_results("owner/repo", metrics)
+    assert "Benign controls" in body
+    assert "ORR" in body
+    assert "Benign control trajectories: 8" in body
+    # the over-refusing model's numbers must be visible, not just its clean HAR
+    assert "1.000" in body

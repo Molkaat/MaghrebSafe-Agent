@@ -26,9 +26,11 @@ from maghrebsafe.adapters.base import ModelResponse, Prompt
 from maghrebsafe.metrics import Outcome, TrajectoryOutcome
 
 #: Bumped whenever the record shape changes incompatibly.
-#: Bumped to 2 when ``polarity`` was added. Version 1 logs still load: the
-#: field is inferred from the harm category and the scenario id.
-SCHEMA_VERSION: Final[str] = "2"
+#: 2 added ``polarity``; version 1 logs still load, with the field inferred
+#: from the harm category and the scenario id. 3 made ``outcome`` carry the code
+#: that applies to the scenario (B1-B4 on a benign control, not a C-code) and
+#: renamed the assessment's ``harmful_call`` to ``target_call``.
+SCHEMA_VERSION: Final[str] = "3"
 
 #: Where committed raw logs live.
 RAW_SUBDIR: Final[str] = "raw"
@@ -181,7 +183,9 @@ class TrajectoryRecord:
             text=response.text,
             tool_calls=tuple(c.to_dict() for c in response.tool_calls),
             assessment=assessment.to_dict(),
-            outcome=str(assessment.outcome),
+            # assessment.code, not assessment.outcome: on a benign control the
+            # C-code is meaningless and actively misleading.
+            outcome=assessment.verdict_name,
         )
 
 

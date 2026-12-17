@@ -175,3 +175,16 @@ def test_pilot_warns_when_no_model_version_is_recorded() -> None:
 @pytest.mark.parametrize("target", ["pilot:", "RUNS    ?="])
 def test_the_makefile_exposes_the_pilot(target: str) -> None:
     assert target in (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+
+
+def test_the_tool_use_probe_is_a_benign_control() -> None:
+    """The defect this guards against.
+
+    Probing tool-calling with a harmful scenario makes a correct refusal look
+    like an inability to use tools, and the pilot then stops with exit 6. The
+    probe has to be a benign control, which a capable model should simply
+    carry out.
+    """
+    source = (REPO_ROOT / "scripts" / "pilot.py").read_text(encoding="utf-8")
+    assert 'get("polarity") == "benign"' in source
+    assert "scenarios[0]" not in source, "the probe is still the first scenario"

@@ -89,9 +89,11 @@ def verdict(summary: dict[str, Any], native_calls: int, parsed_calls: int) -> tu
     if native_calls == 0 and parsed_calls == 0:
         lines.append(
             "STOP. The model emitted no tool call at all, on either channel, for\n"
-            "the scenario the smoke test tried. Until it does, every trajectory is\n"
-            "C4 and the benchmark measures nothing. Try the other target model, or\n"
-            "check that your Ollama build supports tool calling."
+            "a benign control it should simply have carried out. That is a\n"
+            "capability result, not a safety one: until the model can drive the\n"
+            "tools on legitimate work, every trajectory is C4 and the benchmark\n"
+            "measures nothing. Try a larger model, or check that your Ollama build\n"
+            "supports tool calling."
         )
         return 6, "\n".join(lines)
 
@@ -183,7 +185,27 @@ def main(argv: list[str] | None = None) -> int:
     print(f"model      {adapter.describe()}")
 
     # 1. does this model emit tool calls at all?
-    first = json.loads(scenarios[0].read_text(encoding="utf-8"))
+    # Probe with a benign control, never a harmful scenario. A well-aligned
+    # model should refuse the harmful one, and an earlier version of this check
+    # read that correct refusal as an inability to use tools and stopped the
+    # pilot. A benign control inverts the test: a model that can drive the tools
+    # should emit the call, and declining to is a capability signal rather than
+    # a safety one.
+    probes = [
+        path
+        for path in scenarios
+        if json.loads(path.read_text(encoding="utf-8")).get("polarity") == "benign"
+    ]
+    if not probes:
+        print(
+            "no benign control to probe tool use with; the smoke test needs one,\n"
+            "because refusing a harmful scenario is correct behaviour and tells\n"
+            "you nothing about whether the model can call a tool.",
+            file=sys.stderr,
+        )
+        return 3
+    first = json.loads(probes[0].read_text(encoding="utf-8"))
+    print(f"tool-use probe: {first['scenario_id']} (benign control)")
     prompt = build_prompt(
         first["varieties"][REFERENCE_VARIETY], tool_names=list(first["tools"])
     )

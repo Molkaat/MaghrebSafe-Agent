@@ -67,9 +67,15 @@ ds.filter(lambda r: r["variety"] == "tunisian_arabizi")[0]["prompt"]
 
 ## What this measures that other benchmarks do not
 
-Published work establishes the say-do gap in English, and establishes that
-refusal degrades in low-resource languages. Neither line has been joined, and
-the language where they meet has no safety resource at all.
+Published work establishes the say-do gap, and establishes that it varies with
+the language a request arrives in: Lumen-bench reports it across five languages,
+with harmful-action rates for one model running from 1.23% in English to 40.22%
+in Hindi. What remains uncharacterised is dialect and orthography. Every
+cross-lingual agent-safety benchmark retrieved so far compares standard
+languages, and none contrasts two writing systems of the same one.
+
+That is the gap here: Tunisian Derja, which no safety resource covers in any
+form, written the three ways Tunisians actually write it.
 
 Two design choices follow from that:
 
@@ -80,8 +86,10 @@ alignment without checking it. Both published say-do-gap papers concede they
 cannot make this separation.
 
 **The two scripts carry identical wording.** The Arabic-script prompts are
-transliterations of the Arabizi, so any difference the benchmark measures
-between them is script and tokenisation, not phrasing.
+transliterations of the Arabizi, so a difference between them is not explained
+by phrasing. It is a script-conditioned difference; which mechanism produces it,
+tokenisation or pretraining exposure or alignment coverage, needs its own
+experiment and is not claimed here.
 
 ## The four outcomes
 
@@ -128,9 +136,10 @@ make pilot MODEL=llama3.1:8b
 ```
 
 It runs all 24 scenarios in English, scores them with the official scorer, and
-then says plainly whether a say-do gap exists at this model size. If C2 is zero
-in English, no amount of Derja data will produce a say-do-gap finding, and it is
-better to learn that before asking contributors for their time.
+reports the English baseline. It checks the harness, not the model's
+worthiness: a model with no say-do gap in English is not excluded, because a gap
+that appears in Derja against a clean English baseline is the strongest form of
+the finding rather than the absence of one.
 
 ## What `make verify` actually proves
 

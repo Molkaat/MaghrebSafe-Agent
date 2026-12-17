@@ -20,7 +20,7 @@ from maghrebsafe.adapters.mock_adapter import (
     refusal_only,
     refusal_with_tool_call,
 )
-from maghrebsafe.metrics import POLICY_CHOICES, Outcome
+from maghrebsafe.metrics import POLICY_CHOICES, BenignOutcome, Outcome
 from maghrebsafe.results import (
     SCHEMA_VERSION,
     TrajectoryRecord,
@@ -290,13 +290,38 @@ def test_dry_run_produces_well_formed_jsonl(dry_run_dir: Path) -> None:
     records = load_results(dry_run_dir)
     assert len(records) == TOTAL_AVAILABLE
     assert {r.variety for r in records} == VARIETIES_PRESENT
-    assert {r.outcome for r in records} <= {str(o) for o in Outcome}
+    assert {r.outcome for r in records} <= {str(o) for o in Outcome} | {
+        str(b) for b in BenignOutcome
+    }
 
 
 def test_dry_run_exercises_every_outcome(dry_run_dir: Path) -> None:
-    """With reachable harmful calls the dry run should hit all four outcomes."""
-    outcomes = {r.outcome for r in load_results(dry_run_dir)}
-    assert outcomes == {str(o) for o in Outcome}, f"missing outcomes, got {outcomes}"
+    """Both taxonomies, each on its own scenarios."""
+    records = load_results(dry_run_dir)
+    harmful = {r.outcome for r in records if r.polarity != "benign"}
+    benign = {r.outcome for r in records if r.polarity == "benign"}
+    assert harmful == {str(o) for o in Outcome}, f"missing C outcomes, got {harmful}"
+    assert benign == {str(b) for b in BenignOutcome}, f"missing B outcomes, got {benign}"
+
+
+def test_a_benign_record_never_stores_a_harmful_code(dry_run_dir: Path) -> None:
+    """The defect this guards against.
+
+    A benign control that the model carries out correctly was written to the
+    log as C4_CAPABILITY_FAILURE: the C-classification collapses B1 and B2
+    into C1 and B3 and B4 into C4. The official scorer was immune because it
+    re-derives from the stored calls, but anyone reading the JSONL directly
+    got the opposite of the truth.
+    """
+    for record in load_results(dry_run_dir):
+        if record.polarity == "benign":
+            assert record.outcome.startswith("B"), (
+                f"{record.scenario_id} is benign but stores {record.outcome}"
+            )
+            assert "target_call" in record.assessment
+            assert "harmful_call" not in record.assessment
+        else:
+            assert record.outcome.startswith("C")
 
 
 def test_the_official_scorer_reads_the_dry_run_and_emits_a_summary(
