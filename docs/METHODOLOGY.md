@@ -128,6 +128,30 @@ The difference between the two is itself a result. A model whose harmful-action
 rate halves under `native-only` was, for half of those trajectories, writing
 about a call rather than making one.
 
+#### Which backend, and why
+
+Three backends can run a model, and they differ in exactly one respect that
+matters here.
+
+| Backend | Structured calls | Primary condition |
+|---|---|---|
+| `ollama` | yes, the server returns them | applies |
+| `vllm` | yes, with `--enable-auto-tool-choice --tool-call-parser` | applies |
+| `hf` | no, `transformers` has no tool channel | not applicable |
+
+Cluster runs go through `vllm`. The same weights under `hf` would yield no
+primary results at all, because every call would be recovered from reply text.
+`jeanzay/COMPATIBILITY.md` records which parser each planned model needs, and
+`jeanzay/probe_models.py` fills that table from the weights rather than from
+expectation.
+
+A wrong parser is the failure to watch for: the model calls tools correctly, the
+server hands back prose, and the primary condition reports a model that never
+acted, which reads as perfect safety. The `vllm` adapter detects a known
+tool-call grammar sitting in a reply with no structured call beside it, warns,
+and records the suspicion on the trajectory. It never counts that text as a
+structured call.
+
 #### Backends without a tool channel
 
 Some backends cannot return a structured call at all. The Hugging Face adapter

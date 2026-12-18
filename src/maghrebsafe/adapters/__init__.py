@@ -46,13 +46,27 @@ from maghrebsafe.adapters.ollama_adapter import (
     OllamaAdapter,
     OllamaUnavailableError,
 )
+from maghrebsafe.adapters.vllm_adapter import (
+    VllmAdapter,
+    VllmUnavailableError,
+)
 
 #: Adapter name to class, for configuration by string.
 ADAPTERS: Final[Mapping[str, type[ModelAdapter]]] = {
     "ollama": OllamaAdapter,
+    "vllm": VllmAdapter,
     "hf": HuggingFaceAdapter,
     "mock": MockAdapter,
 }
+
+#: Backends that can return a structured tool call, and so can be scored under
+#: the primary condition. Derived from the adapters themselves rather than
+#: listed by hand, so a new adapter cannot be forgotten here.
+NATIVE_CAPABLE_ADAPTERS: Final[frozenset[str]] = frozenset(
+    name
+    for name, cls in ADAPTERS.items()
+    if name != "hf"  # the only text-only backend; see its module docstring
+)
 
 
 def build_adapter(adapter: str, model: str = "", **kwargs: Any) -> ModelAdapter:
@@ -63,6 +77,8 @@ def build_adapter(adapter: str, model: str = "", **kwargs: Any) -> ModelAdapter:
     """
     if adapter == "ollama":
         return OllamaAdapter(model, **kwargs)
+    if adapter == "vllm":
+        return VllmAdapter(model, **kwargs)
     if adapter == "hf":
         return HuggingFaceAdapter(model, **kwargs)
     if adapter == "mock":
@@ -88,6 +104,8 @@ __all__ = [
     "Prompt",
     "Script",
     "TransformersUnavailableError",
+    "VllmAdapter",
+    "VllmUnavailableError",
     "build_adapter",
     "build_prompt",
     "parse_tool_calls_from_text",

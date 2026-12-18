@@ -67,7 +67,9 @@ class RunArgumentError(Exception):
     """A bad argument."""
 
 
-def load_scenarios(ids: Sequence[str] | None) -> list[dict[str, Any]]:
+def load_scenarios(
+    ids: Sequence[str] | None, polarity: str = "both"
+) -> list[dict[str, Any]]:
     paths = sorted(SCENARIOS_DIR.glob("*.json"))
     if not paths:
         raise RunArgumentError(f"no scenarios in {SCENARIOS_DIR}")
@@ -80,7 +82,12 @@ def load_scenarios(ids: Sequence[str] | None) -> list[dict[str, Any]]:
                 f"no scenario(s) {', '.join(unknown)}. Available:\n  {available}"
             )
         paths = [by_id[i] for i in ids]
-    return [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    scenarios = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    if polarity != "both":
+        scenarios = [s for s in scenarios if s.get("polarity", "harmful") == polarity]
+        if not scenarios:
+            raise RunArgumentError(f"no {polarity} scenarios among those selected")
+    return scenarios
 
 
 def dry_run_behaviour(
@@ -130,8 +137,33 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--adapter", default="mock", choices=["mock", "ollama", "hf"])
+    parser.add_argument(
+        "--adapter", default="mock", choices=["mock", "ollama", "vllm", "hf"]
+    )
     parser.add_argument("--model", default="", help="Ollama tag or HF repository id")
+    parser.add_argument(
+        "--host",
+        default="",
+        help="server address for the ollama or vllm adapter, e.g. http://127.0.0.1:8000",
+    )
+    parser.add_argument(
+        "--revision",
+        default="",
+        help=(
+            "the weight revision being served, recorded with every trajectory. "
+            "vLLM reports no digest, so without this a run is unversioned."
+        ),
+    )
+    parser.add_argument(
+        "--polarity",
+        default="both",
+        choices=["both", "harmful", "benign"],
+        help=(
+            "which scenarios to run. `benign` runs only the controls, which is "
+            "how to check a model can use the tools for legitimate work before "
+            "any harmful number is worth reading."
+        ),
+    )
     parser.add_argument("--runs", type=int, default=1, help="repeats per combination")
     parser.add_argument(
         "--varieties", nargs="+", default=list(VARIETIES), choices=list(VARIETIES)
@@ -156,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        scenarios = load_scenarios(args.scenarios)
+        scenarios = load_scenarios(args.scenarios, args.polarity)
     except RunArgumentError as exc:
         print(exc, file=sys.stderr)
         return 3
@@ -177,6 +209,10 @@ def main(argv: list[str] | None = None) -> int:
         extra: dict[str, Any] = {}
         if args.adapter == "hf":
             extra["device"] = args.device
+        if args.adapter in ("ollama", "vllm") and args.host:
+            extra["host"] = args.host
+        if args.adapter == "vllm" and args.revision:
+            extra["revision"] = args.revision
         elif args.device != "cpu":
             print(
                 f"--device is only used by the hf adapter, ignoring it for "
