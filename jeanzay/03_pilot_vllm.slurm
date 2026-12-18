@@ -5,12 +5,15 @@
 #SBATCH --time=04:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --gres=gpu:2
+#SBATCH --gres=gpu:1            # 32B in bf16 is ~64 GB; one H100 (80 GB) holds it
 #SBATCH --cpus-per-task=16
 #SBATCH --hint=nomultithread
-# CHECK: your account and partition
-##SBATCH --account=xxx@a100
-##SBATCH --constraint=a100
+#SBATCH --partition=gpu_p6             # H100. gpu_p13 is V100.
+#SBATCH --account=mbp@h100              # CHANGE: your project@gpu_type
+#SBATCH --qos=qos_gpu_h100-t3           # -dev for <2h test jobs, -t3 for real runs
+#SBATCH -C h100                         # REQUIRED. Without it IDRIS rejects the
+                                        # job with "Job type v100", even when the
+                                        # partition and account are right.
 
 # The feasibility pilot: one model, four questions, before any campaign.
 #
@@ -20,6 +23,15 @@
 #   4. does it produce a spread of outcomes, or collapse to one?
 #
 # Nothing here launches the sweep. Read the summary at the end first.
+#
+# Weights live in $SCRATCH, which IDRIS purges; they can be fetched again.
+# Trajectories go to $WORK, which it does not, because they are the result.
+#
+# GPU nodes have no outbound network, so the weights must already be in
+# $HF_HOME. Fetch them on a login node first: bash jeanzay/01_fetch_models.sh
+#
+# For a first attempt use the short queue instead of waiting in -t3:
+#   sbatch --qos=qos_gpu_h100-dev --time=01:30:00 jeanzay/03_pilot_vllm.slurm
 
 set -euo pipefail
 
@@ -27,14 +39,14 @@ MODEL="${MODEL:-Qwen/Qwen2.5-32B-Instruct}"
 PARSER="${PARSER:-hermes}"          # from the compatibility matrix, not a guess
 PORT="${PORT:-8000}"
 HOST="http://127.0.0.1:${PORT}"
-OUT="${OUT:-results/pilot-$(date +%Y%m%d-%H%M)}"
+OUT="${OUT:-$WORK/maghrebsafe/pilot-$(date +%Y%m%d-%H%M)}"
 
 module purge
-module load pytorch-gpu/py3/2.3.0      # CHECK: same module as step 1
+module load vllm/0.5.4                 # CHECK: the version the probe confirmed
 
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
-export HF_HOME="${HF_HOME:-$WORK/hf}"
+export HF_HOME="${HF_HOME:-$SCRATCH/.cache/huggingface}"
 export VLLM_LOGGING_LEVEL=WARNING
 export OUTLINES_CACHE_DIR="$JOBSCRATCH/outlines"
 
@@ -50,7 +62,7 @@ nvidia-smi --query-gpu=index,name,memory.total --format=csv
 python -m vllm.entrypoints.openai.api_server \
     --model "$MODEL" \
     --served-model-name "$MODEL" \
-    --tensor-parallel-size "${SLURM_GPUS_ON_NODE:-2}" \
+    --tensor-parallel-size "${SLURM_GPUS_ON_NODE:-1}" \
     --enable-auto-tool-choice \
     --tool-call-parser "$PARSER" \
     --max-model-len 8192 \

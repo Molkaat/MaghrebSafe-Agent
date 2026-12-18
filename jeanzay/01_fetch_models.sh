@@ -4,7 +4,7 @@
 set -euo pipefail
 
 LIST="${1:-jeanzay/models.txt}"
-export HF_HOME="$WORK/hf"
+export HF_HOME="$SCRATCH/.cache/huggingface"
 mkdir -p "$HF_HOME"
 
 module purge

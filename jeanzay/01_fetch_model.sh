@@ -1,10 +1,12 @@
 #!/bin/bash
 # Run this ON A LOGIN NODE. It is the only step with network access.
-# It downloads the model into $WORK so the compute node can read it offline.
+# It downloads the model into $SCRATCH so the compute node can read it offline.
+# $SCRATCH is purged, which is fine: weights can be fetched again. Results
+# must not live there.
 set -euo pipefail
 
 MODEL="${1:-Qwen/Qwen2.5-32B-Instruct}"
-export HF_HOME="$WORK/hf"
+export HF_HOME="$SCRATCH/.cache/huggingface"
 mkdir -p "$HF_HOME"
 
 module purge

@@ -9,9 +9,12 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --hint=nomultithread
 #SBATCH --time=10:00:00
-#SBATCH --qos=qos_gpu-t3
-##SBATCH --account=XXX@a100            # CHECK: your own, from `idracct`
-##SBATCH --constraint=a100             # CHECK: your partition's flag
+#SBATCH --partition=gpu_p6             # H100. gpu_p13 is V100.
+#SBATCH --account=mbp@h100              # CHANGE: your project@gpu_type
+#SBATCH --qos=qos_gpu_h100-t3           # -dev for <2h test jobs, -t3 for real runs
+#SBATCH -C h100                         # REQUIRED. Without it IDRIS rejects the
+                                        # job with "Job type v100", even when the
+                                        # partition and account are right.
 
 # One array task per model. They are independent: if one model dies, the
 # others still produce results, which is why this is an array rather than a
@@ -37,7 +40,7 @@ MODEL="${MODELS[$IDX]}"
 module purge
 module load pytorch-gpu/py3/2.3.0      # CHECK: same module as step 1
 
-export HF_HOME="$WORK/hf"
+export HF_HOME="$SCRATCH/.cache/huggingface"
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false

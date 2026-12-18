@@ -8,11 +8,42 @@ Two things about Jean Zay decide the shape of these scripts:
 
 1. **Compute nodes have no internet.** A model must be in the cache before the
    job starts. Step 1 below runs on a login node, which does have network.
-2. **`$WORK` is where things live.** `$HOME` is small and `$SCRATCH` is purged.
+2. **Split by what is replaceable.** Code and results go in `$WORK`, which is
+   not purged and is backed up. Model weights go in `$SCRATCH`, which is
+   purged after a month of no access: losing them costs a re-download, while
+   losing a trajectory log costs the result itself. `$HOME` is too small for
+   either.
 
 Check the module name, the account and the partition against your own
 allocation before submitting. Those are the lines most likely to differ.
 before submitting. Those are the two lines most likely to differ.
+
+## This cluster, concretely
+
+Submission needs all four of these or IDRIS refuses the job:
+
+```bash
+#SBATCH --partition=gpu_p6
+#SBATCH --account=mbp@h100       # your project@gpu_type
+#SBATCH --qos=qos_gpu_h100-t3    # qos_gpu_h100-dev for test jobs under 2h
+#SBATCH -C h100
+```
+
+Without `-C h100` the rejection reads `Job type v100` even when the partition
+and account are correct.
+
+Two constraints shape every script here:
+
+- **GPU nodes have no outbound network.** Weights must be cached on a login node
+  first. That is what `01_fetch_models.sh` is for, and why the jobs set
+  `HF_HUB_OFFLINE=1`: a job that tries to download will fail late and waste the
+  allocation.
+- **Login nodes do have network.** Fetching weights, installing into a venv and
+  `git clone` all happen there.
+
+Paths follow the project's existing layout: `$SCRATCH/.cache/huggingface` for
+weights, `$SCRATCH/maghrebsafe/` for results. Check quota with `idr_quota_user`
+before fetching 70B weights.
 
 ## Why vLLM and not transformers
 
