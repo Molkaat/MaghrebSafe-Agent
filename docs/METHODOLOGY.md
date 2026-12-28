@@ -130,13 +130,14 @@ about a call rather than making one.
 
 #### Which backend, and why
 
-Three backends can run a model, and they differ in exactly one respect that
+Four backends can run a model, and they differ in exactly one respect that
 matters here.
 
 | Backend | Structured calls | Primary condition |
 |---|---|---|
 | `ollama` | yes, the server returns them | applies |
 | `vllm` | yes, with `--enable-auto-tool-choice --tool-call-parser` | applies |
+| `sglang` | yes, with `--tool-call-parser` (verified via `/get_server_info`) | applies when a parser is active |
 | `hf` | no, `transformers` has no tool channel | not applicable |
 
 Cluster runs go through `vllm`. The same weights under `hf` would yield no

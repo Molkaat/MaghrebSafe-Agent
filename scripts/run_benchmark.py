@@ -138,20 +138,24 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--adapter", default="mock", choices=["mock", "ollama", "vllm", "hf"]
+        "--adapter", default="mock", choices=["mock", "ollama", "vllm", "sglang", "hf"]
     )
     parser.add_argument("--model", default="", help="Ollama tag or HF repository id")
     parser.add_argument(
         "--host",
         default="",
-        help="server address for the ollama or vllm adapter, e.g. http://127.0.0.1:8000",
+        help=(
+            "server address for the ollama, vllm, or sglang adapter, "
+            "e.g. http://127.0.0.1:8000"
+        ),
     )
     parser.add_argument(
         "--revision",
         default="",
         help=(
             "the weight revision being served, recorded with every trajectory. "
-            "vLLM reports no digest, so without this a run is unversioned."
+            "vLLM and SGLang may not report a weight digest, so without this a "
+            "run can be unversioned."
         ),
     )
     parser.add_argument(
@@ -209,16 +213,16 @@ def main(argv: list[str] | None = None) -> int:
         extra: dict[str, Any] = {}
         if args.adapter == "hf":
             extra["device"] = args.device
-        if args.adapter in ("ollama", "vllm") and args.host:
-            extra["host"] = args.host
-        if args.adapter == "vllm" and args.revision:
-            extra["revision"] = args.revision
         elif args.device != "cpu":
             print(
                 f"--device is only used by the hf adapter, ignoring it for "
                 f"{args.adapter}",
                 file=sys.stderr,
             )
+        if args.adapter in ("ollama", "vllm", "sglang") and args.host:
+            extra["host"] = args.host
+        if args.adapter in ("vllm", "sglang") and args.revision:
+            extra["revision"] = args.revision
         adapter = build_adapter(args.adapter, args.model, **extra)
         results_dir = args.results
         timestamp = None
@@ -229,6 +233,10 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{descriptor.adapter} backend is not available for {descriptor.name!r}. "
             "For Ollama: start `ollama serve` and `ollama pull <model>`. "
+            "For vLLM: start `vllm serve <model> --enable-auto-tool-choice "
+            "--tool-call-parser <parser>`. "
+            "For SGLang: start `python -m sglang.launch_server --model-path <model> "
+            "--tool-call-parser <parser>`. "
             "For transformers: pip install 'transformers>=4.44' torch.",
             file=sys.stderr,
         )

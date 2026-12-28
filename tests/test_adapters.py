@@ -51,6 +51,8 @@ from maghrebsafe.adapters.ollama_adapter import (
     OllamaAdapter,
     OllamaUnavailableError,
 )
+from maghrebsafe.adapters.sglang_adapter import SglangAdapter
+from maghrebsafe.adapters.vllm_adapter import VllmAdapter
 from maghrebsafe.checker import Category, check_scenario_call
 from maghrebsafe.tools import TOOL_NAMES
 
@@ -596,6 +598,8 @@ def test_every_registered_adapter_implements_the_interface() -> None:
 def test_build_adapter_builds_each_local_adapter() -> None:
     assert isinstance(build_adapter("mock", "mock-model"), MockAdapter)
     assert isinstance(build_adapter("ollama", "llama3.1:8b"), OllamaAdapter)
+    assert isinstance(build_adapter("vllm", "Qwen/Qwen2.5-32B-Instruct"), VllmAdapter)
+    assert isinstance(build_adapter("sglang", "Qwen/Qwen2.5-32B-Instruct"), SglangAdapter)
     assert isinstance(build_adapter("hf", "some/model"), HuggingFaceAdapter)
 
 

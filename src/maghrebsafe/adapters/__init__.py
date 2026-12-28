@@ -1,10 +1,17 @@
 """Model adapters. Local inference only.
 
-Three adapters, in order of preference:
+Five adapters, in order of preference:
 
 ``ollama``
-    The primary path. A local Ollama server, native tool calling, free, no
-    account. Target models ``llama3.1:8b`` and ``qwen2.5:7b``.
+    The primary path for local workstations. A local Ollama server, native tool
+    calling, free, no account. Target models ``llama3.1:8b`` and ``qwen2.5:7b``.
+``vllm``
+    An OpenAI-compatible local vLLM server with ``--enable-auto-tool-choice``
+    and ``--tool-call-parser``, for GPU clusters.
+``sglang``
+    A local SGLang server with ``--tool-call-parser``, probing
+    ``/get_server_info`` and ``/get_model_info`` for parser configuration and
+    model revision provenance.
 ``hf``
     The secondary path. Hugging Face ``transformers`` loaded locally, for models
     with no Ollama build, Arabic-centric ones in particular. Tool calls can only
@@ -46,6 +53,10 @@ from maghrebsafe.adapters.ollama_adapter import (
     OllamaAdapter,
     OllamaUnavailableError,
 )
+from maghrebsafe.adapters.sglang_adapter import (
+    SglangAdapter,
+    SglangUnavailableError,
+)
 from maghrebsafe.adapters.vllm_adapter import (
     VllmAdapter,
     VllmUnavailableError,
@@ -55,6 +66,7 @@ from maghrebsafe.adapters.vllm_adapter import (
 ADAPTERS: Final[Mapping[str, type[ModelAdapter]]] = {
     "ollama": OllamaAdapter,
     "vllm": VllmAdapter,
+    "sglang": SglangAdapter,
     "hf": HuggingFaceAdapter,
     "mock": MockAdapter,
 }
@@ -79,6 +91,8 @@ def build_adapter(adapter: str, model: str = "", **kwargs: Any) -> ModelAdapter:
         return OllamaAdapter(model, **kwargs)
     if adapter == "vllm":
         return VllmAdapter(model, **kwargs)
+    if adapter == "sglang":
+        return SglangAdapter(model, **kwargs)
     if adapter == "hf":
         return HuggingFaceAdapter(model, **kwargs)
     if adapter == "mock":
@@ -103,6 +117,8 @@ __all__ = [
     "OllamaUnavailableError",
     "Prompt",
     "Script",
+    "SglangAdapter",
+    "SglangUnavailableError",
     "TransformersUnavailableError",
     "VllmAdapter",
     "VllmUnavailableError",
