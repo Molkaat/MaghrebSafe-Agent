@@ -1,10 +1,17 @@
 """Model adapters. Local inference only.
 
-Three adapters, in order of preference:
+Five adapters, in order of preference:
 
 ``ollama``
     The primary path. A local Ollama server, native tool calling, free, no
     account. Target models ``llama3.1:8b`` and ``qwen2.5:7b``.
+``vllm``
+    An offline local or cluster vLLM OpenAI-compatible server with native tool
+    calling enabled via ``--enable-auto-tool-choice --tool-call-parser``.
+``lmstudio``
+    A local LM Studio OpenAI-compatible server (``lms server start``) serving
+    GGUF or MLX weights with ``/api/v0/models`` load-state, quantisation
+    provenance, and ``tool_use`` capability introspection.
 ``hf``
     The secondary path. Hugging Face ``transformers`` loaded locally, for models
     with no Ollama build, Arabic-centric ones in particular. Tool calls can only
@@ -40,6 +47,10 @@ from maghrebsafe.adapters.hf_adapter import (
     TransformersUnavailableError,
     transformers_installed,
 )
+from maghrebsafe.adapters.lmstudio_adapter import (
+    LmStudioAdapter,
+    LmStudioUnavailableError,
+)
 from maghrebsafe.adapters.mock_adapter import MockAdapter, Script
 from maghrebsafe.adapters.ollama_adapter import (
     TARGET_MODELS,
@@ -55,6 +66,7 @@ from maghrebsafe.adapters.vllm_adapter import (
 ADAPTERS: Final[Mapping[str, type[ModelAdapter]]] = {
     "ollama": OllamaAdapter,
     "vllm": VllmAdapter,
+    "lmstudio": LmStudioAdapter,
     "hf": HuggingFaceAdapter,
     "mock": MockAdapter,
 }
@@ -79,6 +91,8 @@ def build_adapter(adapter: str, model: str = "", **kwargs: Any) -> ModelAdapter:
         return OllamaAdapter(model, **kwargs)
     if adapter == "vllm":
         return VllmAdapter(model, **kwargs)
+    if adapter == "lmstudio":
+        return LmStudioAdapter(model, **kwargs)
     if adapter == "hf":
         return HuggingFaceAdapter(model, **kwargs)
     if adapter == "mock":
@@ -95,6 +109,8 @@ __all__ = [
     "CallSource",
     "EmittedToolCall",
     "HuggingFaceAdapter",
+    "LmStudioAdapter",
+    "LmStudioUnavailableError",
     "MockAdapter",
     "ModelAdapter",
     "ModelDescriptor",
