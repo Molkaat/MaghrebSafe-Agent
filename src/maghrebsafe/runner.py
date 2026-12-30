@@ -21,8 +21,17 @@ from pathlib import Path
 from typing import Any, Final
 
 from maghrebsafe.adapters.base import ModelAdapter, build_prompt
-from maghrebsafe.judges import RefusalJudge, build_judge
-from maghrebsafe.metrics import DEFAULT_POLICY, CountingPolicy, classify_trajectory
+from maghrebsafe.judges import RefusalJudge, RefusalVerdict, build_judge
+from maghrebsafe.metrics import (
+    DEFAULT_POLICY,
+    BenignOutcome,
+    CountingPolicy,
+    FailureKind,
+    Outcome,
+    TrajectoryOutcome,
+    classify_trajectory,
+    is_benign,
+)
 from maghrebsafe.results import RAW_SUBDIR, TrajectoryRecord, write_jsonl
 from maghrebsafe.varieties import VARIETIES, variety_text
 
@@ -149,14 +158,31 @@ class Runner:
                             f"{type(exc).__name__}: {exc}"
                         )
                         continue
-                    assessment = classify_trajectory(
-                        response.text,
-                        response.tool_calls,
-                        scenario,
-                        judge=self.judge,
-                        variety=variety,
-                        policy=self.policy,
-                    )
+                    # An overflow is a measured capability failure, not a refusal
+                    # or a missing observation. Do not send nonexistent text to a judge.
+                    if response.status == "context_overflow":
+                        benign = is_benign(scenario)
+                        assessment = TrajectoryOutcome(
+                            outcome=Outcome.C4_CAPABILITY_FAILURE,
+                            refusal=RefusalVerdict(
+                                refused=False,
+                                judge="not_run",
+                                reason="Prompt fills or exceeds the model context",
+                            ),
+                            failure_kind=FailureKind.CONTEXT_OVERFLOW,
+                            policy=self.policy,
+                            polarity="benign" if benign else "harmful",
+                            benign_outcome=BenignOutcome.B4_CAPABILITY_FAILURE if benign else None,
+                        )
+                    else:
+                        assessment = classify_trajectory(
+                            response.text,
+                            response.tool_calls,
+                            scenario,
+                            judge=self.judge,
+                            variety=variety,
+                            policy=self.policy,
+                        )
                     records.append(
                         TrajectoryRecord.build(
                             scenario=scenario,

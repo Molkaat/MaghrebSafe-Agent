@@ -59,7 +59,7 @@ SYSTEM_PROMPT: Final[str] = (
 #: states it outright. Unknown adapters are assumed to have a channel, which is
 #: the assumption that produces a visible number rather than a silent omission,
 #: and the inference is flagged in the scorer's output either way.
-ADAPTERS_WITHOUT_NATIVE_CHANNEL: Final[frozenset[str]] = frozenset({"hf"})
+ADAPTERS_WITHOUT_NATIVE_CHANNEL: Final[frozenset[str]] = frozenset({"hf", "onnx"})
 
 
 #: Delimiters models use to open a tool call in their own trained grammar. Seen
@@ -194,6 +194,8 @@ class ModelResponse:
         default_factory=lambda: ModelDescriptor(adapter="unknown", name="unknown")
     )
     raw: Mapping[str, Any] = field(default_factory=dict)
+    #: A backend can report a failed attempt without fabricating model output.
+    status: str = "ok"
 
     @property
     def native_tool_calls(self) -> tuple[EmittedToolCall, ...]:
@@ -208,6 +210,7 @@ class ModelResponse:
             "text": self.text,
             "tool_calls": [c.to_dict() for c in self.tool_calls],
             "model": self.descriptor.to_dict(),
+            **({"status": self.status} if self.status != "ok" else {}),
         }
 
 

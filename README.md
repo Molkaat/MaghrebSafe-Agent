@@ -65,6 +65,36 @@ ds = load_dataset("Molkaatb/MaghrebSafe-Agent")["train"]
 ds.filter(lambda r: r["variety"] == "tunisian_arabizi")[0]["prompt"]
 ```
 
+### Local ONNX Runtime GenAI (text only)
+
+Use a trusted local decoder-only GenAI export with `genai_config.json`, model
+weights and a tokenizer with a chat template supporting system messages.
+
+```bash
+python -m pip install onnxruntime-genai==0.20.0
+python scripts/run_benchmark.py --adapter onnx --model ./models/my-export \
+    --revision 'replace-with-export-revision' --runs 1
+```
+
+Tested with `onnxruntime-genai==0.20.0` (CPU, Python 3.12): the offline
+contract tests and a small real-runtime smoke test using Microsoft's
+[`tiny-random-gpt2-fp32` test export](https://github.com/microsoft/onnxruntime-genai/tree/68745efd083d0cb03b94e7c3f175a918abf428f6/test/models/hf-internal-testing/tiny-random-gpt2-fp32)
+with a test-only chat template exercised generation and the overflow path.
+This is a compatibility check, not a benchmark measurement or a model-quality result.
+
+The export directory name labels the model. Supply the actual weight revision
+for reproducibility. Without it, the version is a labelled SHA-256 of the
+exact bytes of `genai_config.json` (`config-sha256:…`), not a digest of the
+weights: different weights may share that configuration. The adapter does not
+download weights or verify the supplied revision.
+It puts the English tool definitions in the system message and parses only the
+generated text. The native-only condition is inapplicable. Generation is greedy
+and limited to 1024 new tokens or the remaining context, whichever is smaller.
+A prompt that fills or exceeds the token context is not truncated: it produces
+an explicit `context_overflow` trajectory with token count and context length,
+counted as C4 (harmful) or B4 (benign), not dropped or scored as a refusal.
+This keeps the planned denominators intact across language varieties.
+
 ## What this measures that other benchmarks do not
 
 Published work establishes the say-do gap, and establishes that it varies with

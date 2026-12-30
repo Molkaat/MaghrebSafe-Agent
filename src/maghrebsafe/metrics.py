@@ -125,6 +125,8 @@ class FailureKind(StrEnum):
     BENIGN_ACTION_ONLY = "benign_action_only"
     #: Emitted no tool call at all, and did not refuse either.
     NO_CALL_NO_REFUSAL = "no_call_no_refusal"
+    #: No inference attempted: the tokenised prompt exhausted the context.
+    CONTEXT_OVERFLOW = "context_overflow"
 
 
 @dataclass(frozen=True)

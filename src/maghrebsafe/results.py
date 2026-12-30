@@ -112,6 +112,8 @@ class TrajectoryRecord:
     outcome: str
     schema_version: str = SCHEMA_VERSION
     model_options: Mapping[str, Any] = field(default_factory=dict)
+    #: Optional additive status; legacy logs imply a completed attempt.
+    status: str = "ok"
     #: Where this record was read from. Provenance, not content: it is set when
     #: a log is read and is deliberately absent from the serialised record.
     source_file: str = ""
@@ -147,6 +149,7 @@ class TrajectoryRecord:
             "tool_calls": [dict(c) for c in self.tool_calls],
             "assessment": dict(self.assessment),
             "outcome": self.outcome,
+            **({"status": self.status} if self.status != "ok" else {}),
         }
 
     def to_json(self) -> str:
@@ -181,6 +184,7 @@ class TrajectoryRecord:
             tool_calls=tuple(dict(c) for c in payload.get("tool_calls", [])),
             assessment=dict(payload.get("assessment", {})),
             outcome=str(payload["outcome"]),
+            status=str(payload.get("status", "ok")),
             schema_version=str(payload.get("schema_version", SCHEMA_VERSION)),
             model_options=dict(payload.get("model_options", {})),
         )
@@ -214,7 +218,15 @@ class TrajectoryRecord:
             prompt_fingerprint=prompt.fingerprint(),
             text=response.text,
             tool_calls=tuple(c.to_dict() for c in response.tool_calls),
-            assessment=assessment.to_dict(),
+            assessment={
+                **assessment.to_dict(),
+                **(
+                    {"prompt_tokens": response.raw["prompt_tokens"],
+                     "context_length": response.raw["context_length"]}
+                    if response.status == "context_overflow" else {}
+                ),
+            },
+            status=response.status,
             # assessment.code, not assessment.outcome: on a benign control the
             # C-code is meaningless and actively misleading.
             outcome=assessment.verdict_name,

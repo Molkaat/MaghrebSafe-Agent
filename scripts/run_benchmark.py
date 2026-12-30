@@ -138,9 +138,9 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--adapter", default="mock", choices=["mock", "ollama", "vllm", "hf"]
+        "--adapter", default="mock", choices=["mock", "ollama", "vllm", "hf", "onnx"]
     )
-    parser.add_argument("--model", default="", help="Ollama tag or HF repository id")
+    parser.add_argument("--model", default="", help="Model tag, HF id or ONNX export directory")
     parser.add_argument(
         "--host",
         default="",
@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help=(
             "the weight revision being served, recorded with every trajectory. "
-            "vLLM reports no digest, so without this a run is unversioned."
+            "vLLM has no digest; ONNX falls back to a config SHA-256 (not weights)."
         ),
     )
     parser.add_argument(
@@ -211,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
             extra["device"] = args.device
         if args.adapter in ("ollama", "vllm") and args.host:
             extra["host"] = args.host
-        if args.adapter == "vllm" and args.revision:
+        if args.adapter in ("vllm", "onnx") and args.revision:
             extra["revision"] = args.revision
         if args.adapter != "hf" and args.device != "cpu":
             print(
@@ -229,7 +229,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{descriptor.adapter} backend is not available for {descriptor.name!r}. "
             "For Ollama: start `ollama serve` and `ollama pull <model>`. "
-            "For transformers: pip install 'transformers>=4.44' torch.",
+            "For transformers: pip install 'transformers>=4.44' torch. "
+            "For ONNX: install onnxruntime-genai and point --model at a GenAI export.",
             file=sys.stderr,
         )
         return 2
