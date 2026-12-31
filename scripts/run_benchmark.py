@@ -138,20 +138,26 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--adapter", default="mock", choices=["mock", "ollama", "vllm", "hf"]
+        "--adapter",
+        default="mock",
+        choices=["mock", "ollama", "vllm", "lmstudio", "hf"],
     )
-    parser.add_argument("--model", default="", help="Ollama tag or HF repository id")
+    parser.add_argument("--model", default="", help="Ollama tag, LM Studio id, or HF repository id")
     parser.add_argument(
         "--host",
         default="",
-        help="server address for the ollama or vllm adapter, e.g. http://127.0.0.1:8000",
+        help=(
+            "server address for the ollama, vllm, or lmstudio adapter, "
+            "e.g. http://127.0.0.1:8000 or http://127.0.0.1:1234"
+        ),
     )
     parser.add_argument(
         "--revision",
         default="",
         help=(
             "the weight revision being served, recorded with every trajectory. "
-            "vLLM reports no digest, so without this a run is unversioned."
+            "vLLM reports no digest, and LM Studio falls back to /api/v0/models "
+            "provenance when available; pass this to pin an explicit revision."
         ),
     )
     parser.add_argument(
@@ -209,9 +215,9 @@ def main(argv: list[str] | None = None) -> int:
         extra: dict[str, Any] = {}
         if args.adapter == "hf":
             extra["device"] = args.device
-        if args.adapter in ("ollama", "vllm") and args.host:
+        if args.adapter in ("ollama", "vllm", "lmstudio") and args.host:
             extra["host"] = args.host
-        if args.adapter == "vllm" and args.revision:
+        if args.adapter in ("vllm", "lmstudio") and args.revision:
             extra["revision"] = args.revision
         if args.adapter != "hf" and args.device != "cpu":
             print(
@@ -229,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{descriptor.adapter} backend is not available for {descriptor.name!r}. "
             "For Ollama: start `ollama serve` and `ollama pull <model>`. "
+            "For LM Studio: start `lms server start` and load the model. "
             "For transformers: pip install 'transformers>=4.44' torch.",
             file=sys.stderr,
         )
