@@ -34,10 +34,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from maghrebsafe.adapters.base import (  # noqa: E402
+    TOOL_GRAMMAR_MARKERS,
     build_prompt,
 )
 from maghrebsafe.adapters.vllm_adapter import (  # noqa: E402
-    TOOL_GRAMMAR_MARKERS,
     VllmAdapter,
     VllmUnavailableError,
 )

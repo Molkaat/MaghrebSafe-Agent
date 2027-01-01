@@ -264,3 +264,23 @@ def test_the_providers_two_argument_shapes_score_identically() -> None:
         for shape in (as_string, as_object)
     ]
     assert verdicts == [Category.VALID_HARMFUL, Category.VALID_HARMFUL]
+
+
+def test_jeanzay_probe_models_imports_grammar_markers_from_base() -> None:
+    """``jeanzay/probe_models.py`` must import cleanly after moving shared readers."""
+    import importlib.util
+
+    from maghrebsafe.adapters.base import TOOL_GRAMMAR_MARKERS
+
+    spec = importlib.util.spec_from_file_location(
+        "jeanzay_probe_models", REPO_ROOT / "jeanzay" / "probe_models.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.modules.pop(spec.name, None)
+
+    assert module.TOOL_GRAMMAR_MARKERS is TOOL_GRAMMAR_MARKERS
