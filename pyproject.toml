@@ -53,7 +53,7 @@ ignore = ["ANN401", "RUF001", "RUF002", "RUF003"]
 # No python_version pin: mypy uses the running interpreter, and
 # requires-python already enforces >= 3.11.
 strict = true
-files = ["scripts", "src", "tests"]
+files = ["jeanzay", "scripts", "src", "tests"]
 mypy_path = "scripts:src:analysis"
 
 # pytest re-exports numpy typing under TYPE_CHECKING; nothing here imports numpy.
